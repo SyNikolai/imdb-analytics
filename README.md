@@ -102,8 +102,11 @@ Then run the full pipeline. Each step only runs if the previous one succeeded:
 ```bash
 uv run imdb-download && uv run imdb-build-db && uv run imdb-verify-db && uv run imdb-cleanup
 ```
- 
+**Update**: You can now simply run ```make all``` which will run all python scripts similarly to the above command.
+
 The finished database is at `data/imdb.db`. The `data/` folder is git-ignored, so no IMDb data is ever committed to the repository.
+
+By executing the command ```make delete``` you can have the sql database wiped out of memory if you want to easily get rid of this huge file.
  
 ## Project structure
  
@@ -119,6 +122,7 @@ imdb-analytics/
 ├── data/                     # created at runtime, git-ignored
 ├── pyproject.toml
 └── uv.lock
+└── Makefile
 ```
  
 ## Continuous integration

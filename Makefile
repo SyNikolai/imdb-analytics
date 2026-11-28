@@ -13,7 +13,7 @@ build:
 	uv run imdb-build-db
 
 verify:
-	uv run uv run imdb-verify-db
+	uv run imdb-verify-db
 
 cleanup:
 	uv run imdb-cleanup
