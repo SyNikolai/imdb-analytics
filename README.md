@@ -8,7 +8,11 @@
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
  
 A data pipeline that downloads the public [IMDb datasets](https://developer.imdb.com/non-commercial-datasets/), loads every file into its own table of a single SQLite database, verifies the result and cleans up after itself, leaving one `imdb.db` file ready for analysis.
- 
+
+## Motivation
+
+The aim of this project is to produce a network analysis mapping the connections of all individuals in the database. The results ultimately will be served through a web app, with interactive elements making it a fun way to explore how people are connected in the entertainment industry.
+
 ## Pipeline
  
 ```mermaid
@@ -147,10 +151,12 @@ flowchart LR
 - [x] Run the pipeline in CI
 - [ ] Queries and data analysis
 
-**Queries and data analysis** are a work in progress and will be added in future commits initially through the jupyter notebook then in a web app that will include interactive dashboards and graphs.
+**Queries and data analysis** are a work in progress and will be added in future commits initially through the jupyter notebook. I will be focusing on optimising the SQL queries initially in the notebook and will then move on to presenting the results of my questions through the graph-tool framework. After that is completed I will move on to restructuring the way the database is created (migrating to a Duckdb database instead of mysql, removing pandas, optimising for performance, serving the results via a web app)
  
 ## Data source and license
  
 Data source: (https://www.imdb.com).
  
 The IMDb datasets are available for personal and non-commercial use only, under the [IMDb non-commercial dataset terms](https://developer.imdb.com/non-commercial-datasets/). This repository contains only the code that downloads and processes the data; it does not contain or redistribute any IMDb data.
+
+*AI disclaimer: Used Claude for creating elements of the README file.*
