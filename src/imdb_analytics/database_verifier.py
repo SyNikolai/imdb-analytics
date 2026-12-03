@@ -26,6 +26,10 @@ def main() -> None:
     
     counts = rowCounts()
     log = report(counts, os.path.getsize(DB_PATH))
+
+    empty = [t for t, n in counts.items() if n==0]
+    if empty:
+        raise SystemExit(f"Empty tables: {', '.join(empty)}")
     print(log)
 
 if __name__ == "__main__":
