@@ -1,50 +1,132 @@
 import os
-import sqlite3
-
-import pandas as pd
+import duckdb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.path.join(ROOT, "data")
-DB_PATH = os.path.join(DATA_DIR, "imdb.db")
-CHUNK_SIZE = 500_000
-KEY_COLUMNS = {"tconst", "nconst", "titleId", "parentTconst"}
+DB_PATH = os.path.join(DATA_DIR, "imdb.duckdb")
 
 def tableName(filename: str) -> str:
     """ title.basics.tsv.gz (filename) -> title_basics (name of table in db) """
     return filename.removesuffix(".gz").removesuffix(".tsv").replace(".", "_")
 
-def readChunks(path: str):
-    return pd.read_csv(path, sep="\t", na_values=r"\N", keep_default_na=False, quoting=3, dtype_backend="numpy_nullable", chunksize=CHUNK_SIZE)
+def loadRaw(con: duckdb.DuckDPyConnection, table: str, path: str) -> None:
+    """ Raw level -> load each file as is """
+    con.execute(f"""
+        CREATE OR REPLACE TABLE raw.{table} AS
+        SELECT * FROM read_csv(?, delim = '\t',  header = true, nullstr = '\\N', quote = '', escape = '', all_varchar = true) """, [path])
 
-def loadTable(conn: sqlite3.Connection, table: str, path: str) -> None:
-    rows = 0
-    for i, chunk in enumerate(readChunks(path)):
-        chunk.to_sql(table, conn, if_exists="replace" if i == 0 else "append", index=False)
-        rows += len(chunk)
-        print(f"\r {table}: {rows:,} rows", end="", flush=True)
-    print()
+    rows = con.execute(f"SELCT COUNT(*) FROM raw.{table}").fetchone()[0]
+    print(f" raw.{table}: {rows:,} rows")
+
+def buildStaging(con: duckdb.DuckDBPyConnection) -> None:
+    """ Staging level -> type casting proeprly, stripping the prefixes nm/tt from integers """
+
+    # title_principals
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_principals AS
+    SELECT CAST(SUBSTR(tconst, 3) AS INTEGER) AS tid,
+           CAST(ordering AS INTEGER)          AS ordering,
+           CAST(SUBSTR(nconst, 3) AS INTEGER) AS nid,
+           category, job, characters
+    FROM raw.title_principals """)
+
+    # name_basics
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.name_basics AS
+    SELECT CAST(SUBSTR(nconst, 3) AS INTEGER) AS nid,
+           primaryName,
+           TRY_CAST(birthYear AS SMALLINT) AS birthYear,
+           TRY_CAST(deathYear AS SMALLINT) AS deathYear
+    FROM raw.name_basics""")
+
+    # title_akas
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_akas AS
+    SELECT imdb_id(titleId)                 AS tid,
+           TRY_CAST(ordering AS SMALLINT)   AS ordering,
+           title,
+           region,
+           language,
+           types,
+           attributes,
+           isOriginalTitle = '1'            AS isOriginalTitle
+    FROM raw.title_akas""")
+
+    # title_crew
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_crew AS
+    SELECT imdb_id(tconst)                                    AS tid,
+           [imdb_id(n) FOR n IN string_split(directors, ',')] AS directors,
+           [imdb_id(n) FOR n IN string_split(writers, ',')]   AS writers
+    FROM raw.title_crew """)
+
+    # title_episode
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_episode AS
+    SELECT imdb_id(tconst)                      AS tid,
+           imdb_id(parentTconst)                AS parentTid,
+           TRY_CAST(seasonNumber AS INTEGER)    AS seasonNumber,
+           TRY_CAST(episodeNumber AS INTEGER)   AS episodeNumber
+    FROM raw.title_episod""")
+
+    # title_principals
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_principals AS
+    SELECT imdb_id(tconst)                  AS tid,
+           TRY_CAST(ordering AS SMALLINT)   AS ordering,
+           imdb_id(nconst)                  AS nid,
+           category,
+           job,
+           characters
+    FROM raw.title_principals""")
+
+    # title_ratings
+    con.execute("""
+    CREATE OR REPLACE TABLE staging.title_ratings AS
+    SELECT imdb_id(tconst)                         AS tid,
+           TRY_CAST(averageRating AS DECIMAL(3,1)) AS averageRating,
+           TRY_CAST(numVotes AS INTEGER)           AS numVotes
+    FROM raw.title_ratings """)
 
 
-def indexKeys(conn: sqlite3.Connection, table: str) -> None:
-    columns = [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
-    for column in KEY_COLUMNS.intersection(columns):
-        conn.execute(f'CREATE INDEX "idx_{table}_{column}" ON "{table}" ("{column}")')
+def buildMarts(con: duckdb.DuckDBPyConnection) -> None:
+    """ Creating tables that will help in analysis according to everything I figured out from the notebook analysis """
+    
+    con.execute("""
+    CREATE OR REPLACE TABLE marts.person_title AS
+    SELECT DISTINCT nid, tid FROM staging.title_principals
+    """)
+
+    con.execute("""
+    CREATE OR REPLACE TABLE marts.edges AS
+    SELECT a.nid AS u,
+           b.nid AS v,
+           COUNT(*) AS weight
+    FROM marts.person_title a
+    JOIN marts.person_title b ON a.tid =. b.tid AND a.nid < b.nid
+    GROUP BY ALL
+    """)
+
 
 def main() -> None:
     files = sorted(f for f in os.listdir(DATA_DIR) if f.endswith((".tsv", ".tsv.gz")))
     if not files:
         raise SystemExit(f"No .tsv files in {DATA_DIR}")
     
-    conn = sqlite3.connect(DB_PATH)
+    conn = duckdb.connect(DB_PATH)
     try:
-        conn.execute("PRAGMA journal_mode = OFF")
-        conn.execute("PRAGMA synchronous = OFF") # if a run is interrupted we delete the imdb.db and rerun
+
+        for schema in ("raw", "staging", "marts"):
+            conn.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
 
         for filename in files:
-            table = tableName(filename)
-            loadTable(conn, table, os.path.join(DATA_DIR, filename))
-            indexKeys(conn, table)
+            loadRaw(conn, tableName(filename), s.path.join(DATA_DIR, filename))
+        
+        buildStaging(conn)
+        buildMarts(conn)
+            
         conn.commit()
+
     finally:
         conn.close() # Used finally because we need to always close the connection, and with finally it is guaranted to be executed 
     
