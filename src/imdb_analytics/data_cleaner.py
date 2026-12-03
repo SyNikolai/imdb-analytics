@@ -18,7 +18,7 @@ def main() -> None:
         path = os.path.join(DATA_DIR, filename)
         size = os.path.getsize(path)
         os.remove(path)
-        freed += freed
+        freed += size
         print(f"Deleted {filename:<24} {dataSize(size):>10}")
 
 
