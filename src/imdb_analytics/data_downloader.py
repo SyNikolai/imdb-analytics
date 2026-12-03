@@ -6,7 +6,7 @@ import requests
 class IMDbDownloader:
     """ Class to find and download the .tsv.gz file links on the IMDB dataset page """
 
-    def __init__(self, url: str="https://datasets.imdbws.com/", data_dir: str="data", chunk_size: int = 1024^2) -> None:
+    def __init__(self, url: str="https://datasets.imdbws.com/", data_dir: str="data", chunk_size: int = 1024**2) -> None:
         self.url = url
         self.data_dir = data_dir
         self.chunk_size = chunk_size # defaulted to 1 MB
