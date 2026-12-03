@@ -1,12 +1,12 @@
 import os
-import sqlite3
+import duckdb
 
 from imdb_analytics.database_builder import DB_PATH
 
 
 def rowCounts() -> dict[str, int]:
     """ Function to count rows of every table in the db; read-only """
-    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    conn = duckdb.connect(DB_PATH, read_only=True)
     try:
         tables = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
         return {table: conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] for table in tables}
