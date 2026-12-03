@@ -38,7 +38,7 @@ def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     try:
         conn.execute("PRAGMA journal_mode = OFF")
-        conn.execute("PRAGMA synchronos = OFF") # if a run is interrupted we delete the imdb.db and rerun
+        conn.execute("PRAGMA synchronous = OFF") # if a run is interrupted we delete the imdb.db and rerun
 
         for filename in files:
             table = tableName(filename)
