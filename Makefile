@@ -1,4 +1,4 @@
-DB_PATH ?= data/imdb.db
+DB_PATH ?= data/imdb.duckdb
 
 all:
 	uv run imdb-download
@@ -19,7 +19,7 @@ cleanup:
 	uv run imdb-cleanup
 
 delete:
-	rm -f "$(DB_PATH)" "$(DB_PATH)-wal" "$(DB_PATH)-shm" "$(DB_PATH)-journal"
-	@echo "SQL database deleted."
+	rm -f "$(DB_PATH)" "$(DB_PATH).wal"
+	@echo "DuckDB database deleted."
 
 .PHONY: all delete download build verify cleanup delete
