@@ -1,5 +1,6 @@
 import os
 import duckdb
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.path.join(ROOT, "data")
@@ -15,11 +16,16 @@ def loadRaw(con: duckdb.DuckDPyConnection, table: str, path: str) -> None:
         CREATE OR REPLACE TABLE raw.{table} AS
         SELECT * FROM read_csv(?, delim = '\t',  header = true, nullstr = '\\N', quote = '', escape = '', all_varchar = true) """, [path])
 
-    rows = con.execute(f"SELCT COUNT(*) FROM raw.{table}").fetchone()[0]
+    rows = con.execute(f"SELECT COUNT(*) FROM raw.{table}").fetchone()[0]
     print(f" raw.{table}: {rows:,} rows")
 
 def buildStaging(con: duckdb.DuckDBPyConnection) -> None:
     """ Staging level -> type casting proeprly, stripping the prefixes nm/tt from integers """
+
+    # creating the macro imdb_id to be used in staging the tables
+    con.execute("""
+        CREATE OR REPLACE TEMP MACRO imdb_id(s) AS TRY_CAST(SUBSTR(s, 3) AS INTEGER)
+    """)
 
     # title_principals
     con.execute("""
@@ -67,7 +73,7 @@ def buildStaging(con: duckdb.DuckDBPyConnection) -> None:
            imdb_id(parentTconst)                AS parentTid,
            TRY_CAST(seasonNumber AS INTEGER)    AS seasonNumber,
            TRY_CAST(episodeNumber AS INTEGER)   AS episodeNumber
-    FROM raw.title_episod""")
+    FROM raw.title_episode""")
 
     # title_principals
     con.execute("""
@@ -91,7 +97,15 @@ def buildStaging(con: duckdb.DuckDBPyConnection) -> None:
 
 def buildMarts(con: duckdb.DuckDBPyConnection) -> None:
     """ Creating tables that will help in analysis according to everything I figured out from the notebook analysis """
-    
+
+    con.execute("SET enable_progress_bar = true")
+    con.execute("SET enable_progress_bar_print = true")
+    con.execute("SET progress_bar_time = 1000")
+
+
+    start_all = time.perf_counter()
+
+
     con.execute("""
     CREATE OR REPLACE TABLE marts.person_title AS
     SELECT DISTINCT nid, tid FROM staging.title_principals
@@ -103,9 +117,11 @@ def buildMarts(con: duckdb.DuckDBPyConnection) -> None:
            b.nid AS v,
            COUNT(*) AS weight
     FROM marts.person_title a
-    JOIN marts.person_title b ON a.tid =. b.tid AND a.nid < b.nid
+    JOIN marts.person_title b ON a.tid = b.tid AND a.nid < b.nid
     GROUP BY ALL
     """)
+
+    print(f"\nMarts done in {time.perf_counter() - start_all:,.1f} s")
 
 
 def main() -> None:
@@ -120,7 +136,7 @@ def main() -> None:
             conn.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
 
         for filename in files:
-            loadRaw(conn, tableName(filename), s.path.join(DATA_DIR, filename))
+            loadRaw(conn, tableName(filename), os.path.join(DATA_DIR, filename))
         
         buildStaging(conn)
         buildMarts(conn)
