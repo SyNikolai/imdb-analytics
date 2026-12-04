@@ -17,7 +17,7 @@ def rowCounts() -> dict[str, int]:
             WHERE table_schema IN ('raw', 'staging', 'marts')
             ORDER BY array_position(['raw', 'staging', 'marts'], table_schema), table_name """).fetchall()
 
-        return {table: conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] for table in tables}
+        return {table: conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0] for (table,) in tables}
     finally:
         conn.close()
 
@@ -45,7 +45,7 @@ def main() -> None:
     if missing:= missingSchemas(counts):
         issues.append(f"schemas with no tables: {', '.join(missing)}")
 
-    if empty:= [t for t, n in n counts.items() if n==0]:
+    if empty:= [t for t, n in counts.items() if n==0]:
         issues.append(f"empty tables: {', '.join(empty)}")
     
     if issues:
