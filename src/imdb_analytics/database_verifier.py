@@ -28,7 +28,7 @@ def missingSchemas(counts: dict[str, int]) -> list[str]:
 
 def report(counts: dict[str, int], dbSize: int) -> str:
     """ Markdown report about the warehouse """
-    lines = ["## IMDb warehouse", "", "| table | rows |", "|---|---:|"]
+    lines = ["## IMDb warehouse", "", "|       table        |       rows       |", "|--------------------|--------------------|"]
     lines += [f"| {table} | {rows:,} " for table, rows in counts.items()]
     lines += ["", f"Database size: {dbSize / 1e9:.2f} GB"]
     return "\n".join(lines)

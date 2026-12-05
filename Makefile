@@ -19,7 +19,12 @@ cleanup:
 	uv run imdb-cleanup
 
 delete:
-	@[ -f "$(DB_PATH)" ] && rm -f "$(DB_PATH)" "$(DB_PATH).wal" && echo "Deleted $(DB_PATH)." || echo "No database at $(DB_PATH)."
+	@if [ -f "$(DB_PATH)" ]; then \
+		rm -f "$(DB_PATH)" "$(DB_PATH).wal"; \
+		echo "Deleted $(DB_PATH)."; \
+	else \
+		echo "No database found at $(DB_PATH); nothing to delete."; \
+	fi
 
 graph-setup:
 	uv sync --group graph
@@ -42,4 +47,9 @@ preview:
 publish:
 	uv run --group graph ghp-import -n -p -f -o site
 
-.PHONY: all download build verify cleanup delete graph-setup layout map test-map preview publish
+purge:
+	@read -p "Delete all IMDb data, databases, layout and generated site files? [y/N] " answer && [ "$$answer" = y ]
+	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json
+	@echo "Purged. Run 'make all' to start again."
+
+.PHONY: all download build verify cleanup delete graph-setup layout map test-map preview publish purge
