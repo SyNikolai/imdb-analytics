@@ -39,6 +39,7 @@ const viewer = OpenSeadragon({
   tileSources: "tiles.dzi",
   showNavigator: true,
   navigatorPosition: "BOTTOM_RIGHT",
+  navigationControlAnchor: OpenSeadragon.ControlAnchor.TOP_RIGHT,   // avoid overlap
   maxZoomPixelRatio: 4,
   gestureSettingsMouse: { clickToZoom: false },   // click instead of zooming
   prefixUrl: OPENSEADRAGON_IMAGES

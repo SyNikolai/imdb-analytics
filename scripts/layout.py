@@ -32,11 +32,11 @@ PLACEMENT_SCATTER = SETTINGS["placement_scatter"]
 CHECKPOINT_PATH = DATA_DIR / "layout_checkpoint.npz"
 
 EDGES_QUERY = """
-    SELECT person_vertex.vid AS person_vertex_id,
-           title_vertex.vid  AS title_vertex_id
-    FROM marts.person_title credit
-    JOIN marts.vertices person_vertex ON person_vertex.kind = 'person' AND person_vertex.imdb_id = credit.nid
-    JOIN marts.vertices title_vertex  ON title_vertex.kind  = 'title'  AND title_vertex.imdb_id  = credit.tid
+    SELECT individual_vertex.vid AS individual_vertex_id,
+           project_vertex.vid    AS project_vertex_id
+    FROM marts.individual_project credit
+    JOIN marts.vertices individual_vertex ON individual_vertex.kind = 'individual' AND individual_vertex.imdb_id = credit.nid
+    JOIN marts.vertices project_vertex    ON project_vertex.kind    = 'project'    AND project_vertex.imdb_id    = credit.tid
 """
 
 @contextmanager
@@ -83,7 +83,7 @@ def readEdges() -> tuple[int, np.ndarray]:
     with duckdb.connect(str(DB_PATH), read_only=True) as connection:
         vertex_count = connection.execute("SELECT COUNT(*) FROM marts.vertices").fetchone()[0]
         columns = connection.execute(EDGES_QUERY).fetchnumpy()
-    edges = np.column_stack([columns["person_vertex_id"], columns["title_vertex_id"]])
+    edges = np.column_stack([columns["individual_vertex_id"], columns["project_vertex_id"]])
     return vertex_count, edges.astype(np.int32)
 
 

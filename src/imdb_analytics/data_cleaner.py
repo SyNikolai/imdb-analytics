@@ -22,7 +22,7 @@ def main() -> None:
         print(f"Deleted {filename:<24} {dataSize(size):>10}")
 
 
-    print(f"\nFreed {'':<24} {dataSize(freed):>10}")
+    print(f"\nFreed{'':<24} {dataSize(freed):>10}")
     print(f"Kept {os.path.basename(DB_PATH):<24} {dataSize(os.path.getsize(DB_PATH)):>10}")
 
 if __name__ == "__main__":

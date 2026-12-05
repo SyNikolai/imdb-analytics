@@ -2,7 +2,7 @@
 
 [layout]
 skeleton_max_vertices = 50_000
-refine_total_iterations = 20
+refine_total_iterations = 0
 refine_iterations_per_chunk = 10
 refine_start_temperature = 2.0
 placement_scatter = 0.3

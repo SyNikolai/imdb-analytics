@@ -28,13 +28,13 @@ TILE_QUALITY = SETTINGS["tile_quality"]
 MAP_PATH = DATA_DIR / "map.png"
 
 EDGE_SEGMENTS_QUERY = """
-    SELECT person_position.x AS x0, person_position.y AS y0,
-           title_position.x  AS x1, title_position.y  AS y1
-    FROM marts.person_title credit
-    JOIN marts.vertices person_vertex ON person_vertex.kind = 'person' AND person_vertex.imdb_id = credit.nid
-    JOIN marts.vertices title_vertex  ON title_vertex.kind  = 'title'  AND title_vertex.imdb_id  = credit.tid
-    JOIN marts.layout person_position ON person_position.vid = person_vertex.vid
-    JOIN marts.layout title_position  ON title_position.vid  = title_vertex.vid
+    SELECT individual_position.x AS x0, individual_position.y AS y0,
+           project_position.x    AS x1, project_position.y    AS y1
+    FROM marts.individual_project credit
+    JOIN marts.vertices individual_vertex ON individual_vertex.kind = 'individual' AND individual_vertex.imdb_id = credit.nid
+    JOIN marts.vertices project_vertex    ON project_vertex.kind    = 'project'    AND project_vertex.imdb_id    = credit.tid
+    JOIN marts.layout individual_position ON individual_position.vid = individual_vertex.vid
+    JOIN marts.layout project_position    ON project_position.vid    = project_vertex.vid
 """
 
 TOP_PEOPLE_QUERY = """
@@ -45,9 +45,9 @@ TOP_PEOPLE_QUERY = """
            CAST(($top - vertex_position.y)  / $side * $size AS INTEGER) AS py
     FROM marts.vertices vertex
     JOIN marts.layout vertex_position USING (vid)
-    JOIN marts.person_title credit ON credit.nid = vertex.imdb_id
+    JOIN marts.individual_project credit ON credit.nid = vertex.imdb_id
     LEFT JOIN staging.name_basics person_name ON person_name.nid = vertex.imdb_id
-    WHERE vertex.kind = 'person'
+    WHERE vertex.kind = 'individual'
     GROUP BY ALL
     ORDER BY titles DESC
     LIMIT $limit
