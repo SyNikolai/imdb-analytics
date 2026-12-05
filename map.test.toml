@@ -1,0 +1,15 @@
+# Used for a test run only; smaller-faster; use with `make test-map`.
+
+[layout]
+skeleton_max_vertices = 50_000
+refine_total_iterations = 20
+refine_iterations_per_chunk = 10
+refine_start_temperature = 2.0
+placement_scatter = 0.3
+
+[render]
+image_size_pixels = 4096
+people_in_site_data = 10_000
+edge_chunk_vectors = 1024
+map_colours = ["#1b3a5c", "#7fc8ff", "white"]
+tile_quality = 70

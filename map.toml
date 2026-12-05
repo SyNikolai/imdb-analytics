@@ -1,0 +1,15 @@
+# Settings for the collaboration map
+
+[layout]
+skeleton_max_vertices = 200_000              # this is the size of the initial layout while making the map/graph
+refine_total_iterations = 200                # adjust this depending on the refinement results
+refine_iterations_per_chunk = 10             # number of iterations between checkpoints
+refine_start_temperature = 2.0               # max move per iteration at the start, in edge lengths
+placement_scatter = 0.3                      # a random spread when placing each vetrex, in edge lengths
+
+[render]
+image_size_pixels = 16384                    # 12288 on an 8 GB machine
+people_in_site_data = 50_000                 # people available for labels. seach and click
+edge_chunk_vectors = 1024                    # 1024 x 2048 = 2M edges per chunk
+map_colours = ["#1b3a5c", "#7fc8ff", "white"]
+tile_quality = 80                            # Web[ quality of tiles (lower -> smaller site)

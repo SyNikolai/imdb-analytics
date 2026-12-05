@@ -34,3 +34,11 @@ dev = [
     "requests>=2.34.2",
     "ruff>=0.17.4",
 ]
+graph = [
+    "datashader>=0.19.1",
+    "ghp-import>=2.1.0",
+    "igraph>=1.0.0",
+    "pandas>=3.1.1",
+    "pyvips[binary]>=3.2.0",
+    "rich>=15.0.0",
+]
