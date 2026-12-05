@@ -1,9 +1,9 @@
-# Used for a test run only; smaller-faster; use with `make test-map`.
+# Quick test run: same pipeline, small numbers. Used by `make test-map`.
 
 [layout]
-skeleton_max_vertices = 50_000
-refine_total_iterations = 0
-refine_iterations_per_chunk = 10
+skeleton_max_vertices = 10_000
+refine_total_iterations = 10
+refine_iterations_per_chunk = 5
 refine_start_temperature = 2.0
 placement_scatter = 0.3
 
@@ -11,5 +11,7 @@ placement_scatter = 0.3
 image_size_pixels = 4096
 people_in_site_data = 10_000
 edge_chunk_vectors = 1024
-map_colours = ["#1b3a5c", "#7fc8ff", "white"]
 tile_quality = 70
+length_classes = ["short", "medium", "long"]
+length_quantiles = [0.5, 0.9]
+length_colours = ["#3b82f6", "#2dd4bf", "#fb923c"]

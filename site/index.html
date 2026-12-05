@@ -15,6 +15,8 @@
   #results div:hover { background: #334; }
   #info { margin-top: 8px; line-height: 1.4; }
   #info a { color: #7fc8ff; }
+  #legend { margin-top: 10px; display: flex; gap: 10px; font-size: 12px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
   .label { color: #fff; font-size: 12px; white-space: nowrap; text-shadow: 0 0 3px #000; pointer-events: none; }
   .marker { width: 12px; height: 12px; border-radius: 50%; background: #ff5a4e;
             box-shadow: 0 0 8px #ff5a4e; pointer-events: none; }
@@ -26,6 +28,7 @@
   <input id="search" placeholder="Search a person…" autocomplete="off" disabled>
   <div id="results"></div>
   <div id="info">Loading people…</div>
+  <div id="legend"></div>
 </div>
 
 <script>
@@ -34,14 +37,15 @@ const MAX_VISIBLE_LABELS = 40;
 const MAX_SEARCH_RESULTS = 8;
 const CLICK_RADIUS_SCREEN_PIXELS = 15;
 
+OpenSeadragon.setImageFormatsSupported({ webp: true });   // allow the WebP tiles
 const viewer = OpenSeadragon({
   id: "map",
   tileSources: "tiles.dzi",
   showNavigator: true,
   navigatorPosition: "BOTTOM_RIGHT",
-  navigationControlAnchor: OpenSeadragon.ControlAnchor.TOP_RIGHT,   // avoid overlap
+  navigationControlAnchor: OpenSeadragon.ControlAnchor.TOP_RIGHT,   // zoom buttons away from the panel
   maxZoomPixelRatio: 4,
-  gestureSettingsMouse: { clickToZoom: false },   // click instead of zooming
+  gestureSettingsMouse: { clickToZoom: false },   // a click identifies instead of zooming
   prefixUrl: OPENSEADRAGON_IMAGES
 });
 const viewport = () => viewer.viewport;
@@ -147,7 +151,7 @@ function showSearchResults() {
   }
 }
 
-// ---------- click for details ----------
+// ---------- click to identify ----------
 
 function nearestPersonTo(point, maxDistance) {
   let nearestPerson = -1;
@@ -187,10 +191,25 @@ async function loadPeople() {
   }
 }
 
+async function loadLegend() {
+  const response = await fetch("map_info.json");
+  if (!response.ok) return;                       // no legend: map still works
+  const mapInfo = await response.json();
+  const legend = document.getElementById("legend");
+  mapInfo.length_classes.forEach((className, classIndex) => {
+    const entry = document.createElement("span");
+    const swatch = createElement("swatch", "");
+    swatch.style.background = mapInfo.length_colours[classIndex];
+    entry.append(swatch, `${className} ties`);
+    legend.appendChild(entry);
+  });
+}
+
 viewer.addHandler("animation-finish", updateLabels);
 viewer.addHandler("canvas-click", identifyClickedPerson);
 searchInput.addEventListener("input", showSearchResults);
 loadPeople();
+loadLegend();
 </script>
 </body>
 </html>

@@ -1,15 +1,17 @@
-# Settings for the collaboration map
+# Settings for the collaboration map (make layout / make map).
 
 [layout]
-skeleton_max_vertices = 200_000              # this is the size of the initial layout while making the map/graph
-refine_total_iterations = 200                # adjust this depending on the refinement results
-refine_iterations_per_chunk = 10             # number of iterations between checkpoints
-refine_start_temperature = 2.0               # max move per iteration at the start, in edge lengths
-placement_scatter = 0.3                      # a random spread when placing each vetrex, in edge lengths
+skeleton_max_vertices = 50_000      # dense core laid out first with DrL; time grows roughly linearly
+refine_total_iterations = 50        # 0 skips refinement; most of the gain comes early
+refine_iterations_per_chunk = 5     # iterations between checkpoints / progress updates
+refine_start_temperature = 2.0      # max move per iteration at the start, in edge lengths
+placement_scatter = 0.3             # random spread when placing vertices, in edge lengths
 
 [render]
-image_size_pixels = 16384                    # 12288 on an 8 GB machine
-people_in_site_data = 50_000                 # people available for labels. seach and click
-edge_chunk_vectors = 1024                    # 1024 x 2048 = 2M edges per chunk
-map_colours = ["#1b3a5c", "#7fc8ff", "white"]
-tile_quality = 80                            # Web[ quality of tiles (lower -> smaller site)
+image_size_pixels = 12288           # memory grows with size × number of length classes
+people_in_site_data = 50_000        # individuals available for labels, search and click
+edge_chunk_vectors = 1024           # 1024 × 2048 ≈ 2M edges per chunk
+tile_quality = 80                   # WebP quality of the tiles (lower = smaller site)
+length_classes = ["short", "medium", "long"]          # legend names, shortest first
+length_quantiles = [0.5, 0.9]                          # class boundaries: one fewer than the classes
+length_colours = ["#3b82f6", "#2dd4bf", "#fb923c"]     # blue, teal, orange
