@@ -22,4 +22,25 @@ delete:
 	rm -f "$(DB_PATH)" "$(DB_PATH).wal"
 	@echo "DuckDB database deleted."
 
-.PHONY: all delete download build verify cleanup delete
+graph-setup:
+	uv sync --group graph
+
+layout:
+	uv run --group graph python scripts/layout.py
+
+map:
+	uv run --group graph python scripts/render_site.py
+
+test-map:
+	rm -f data/layout_checkpoint.npz
+	MAP_CONFIG=map.test.toml uv run --group graph python scripts/layout.py
+	MAP_CONFIG=map.test.toml uv run --group graph python scripts/render_site.py
+
+preview:
+	@echo "Open http://localhost:8000"
+	uv run python -m http.server -d site 8000
+
+publish:
+	uv run --group graph ghp-import -n -p -f -o site
+
+.PHONY: all download build verify cleanup delete graph-setup layout map test-map preview publish

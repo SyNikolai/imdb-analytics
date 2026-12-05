@@ -1,0 +1,147 @@
+"""
+Render the laid-out graph into the static site: map image, people data and tiles.
+
+Settings -> map.toml
+
+To run:  make map   (after make layout!!!)
+
+"""
+
+
+import json
+import shutil
+from dataclasses import dataclass
+
+import datashader as ds
+import datashader.transfer_functions as tf
+import duckdb
+import pyvips
+
+from common import CONFIG, DATA_DIR, DB_PATH, SITE_DIR, console, progress
+
+SETTINGS = CONFIG["render"]
+IMAGE_SIZE_PIXELS = SETTINGS["image_size_pixels"]
+PEOPLE_IN_SITE_DATA = SETTINGS["people_in_site_data"]
+EDGE_CHUNK_VECTORS = SETTINGS["edge_chunk_vectors"]
+MAP_COLOURS = SETTINGS["map_colours"]
+TILE_QUALITY = SETTINGS["tile_quality"]
+MAP_PATH = DATA_DIR / "map.png"
+
+EDGE_SEGMENTS_QUERY = """
+    SELECT person_position.x AS x0, person_position.y AS y0,
+           title_position.x  AS x1, title_position.y  AS y1
+    FROM marts.person_title credit
+    JOIN marts.vertices person_vertex ON person_vertex.kind = 'person' AND person_vertex.imdb_id = credit.nid
+    JOIN marts.vertices title_vertex  ON title_vertex.kind  = 'title'  AND title_vertex.imdb_id  = credit.tid
+    JOIN marts.layout person_position ON person_position.vid = person_vertex.vid
+    JOIN marts.layout title_position  ON title_position.vid  = title_vertex.vid
+"""
+
+TOP_PEOPLE_QUERY = """
+    SELECT COALESCE(person_name.primaryName, 'nm' || lpad(vertex.imdb_id::VARCHAR, 7, '0')) AS name,
+           vertex.imdb_id AS nid,
+           COUNT(*)       AS titles,
+           CAST((vertex_position.x - $left) / $side * $size AS INTEGER) AS px,
+           CAST(($top - vertex_position.y)  / $side * $size AS INTEGER) AS py
+    FROM marts.vertices vertex
+    JOIN marts.layout vertex_position USING (vid)
+    JOIN marts.person_title credit ON credit.nid = vertex.imdb_id
+    LEFT JOIN staging.name_basics person_name ON person_name.nid = vertex.imdb_id
+    WHERE vertex.kind = 'person'
+    GROUP BY ALL
+    ORDER BY titles DESC
+    LIMIT $limit
+"""
+
+
+@dataclass
+class MapFrame:
+    """The square area of layout space that becomes the image (shared by edges and people)."""
+    left: float
+    top: float
+    side: float
+
+    @classmethod
+    def around(cls, connection) -> "MapFrame":
+        min_x, max_x, min_y, max_y = connection.execute(
+            "SELECT MIN(x), MAX(x), MIN(y), MAX(y) FROM marts.layout").fetchone()
+        side = max(max_x - min_x, max_y - min_y) * 1.02           # 2% margin
+        return cls(left=(min_x + max_x - side) / 2, top=(min_y + max_y + side) / 2, side=side)
+
+    def canvas(self) -> ds.Canvas:
+        return ds.Canvas(plot_width=IMAGE_SIZE_PIXELS, plot_height=IMAGE_SIZE_PIXELS,
+                         x_range=(self.left, self.left + self.side),
+                         y_range=(self.top - self.side, self.top))
+
+
+def requireLayout(connection) -> None:
+    layout_exists = connection.execute("""
+        SELECT COUNT(*) FROM duckdb_tables() WHERE schema_name = 'marts' AND table_name = 'layout'
+    """).fetchone()[0]
+    if not layout_exists:
+        raise SystemExit("marts.layout not found. Run `make layout` first.")
+
+
+def drawEdgeDensity(connection, frame: MapFrame):
+    """How many edges cross each pixel, streaming the edges from DuckDB in chunks."""
+    edge_count = connection.execute(f"SELECT COUNT(*) FROM ({EDGE_SEGMENTS_QUERY})").fetchone()[0]
+    canvas = frame.canvas()
+    density = None
+    with progress() as progress_bar:
+        task = progress_bar.add_task("1/4 draw edges", total=edge_count)
+        connection.execute(EDGE_SEGMENTS_QUERY)
+        while not (edge_chunk := connection.fetch_df_chunk(vectors_per_chunk=EDGE_CHUNK_VECTORS)).empty:
+            chunk_density = canvas.line(edge_chunk, x=["x0", "x1"], y=["y0", "y1"], axis=1)
+            if density is None:
+                density = chunk_density
+            else:
+                density.data += chunk_density.data
+            progress_bar.update(task, advance=len(edge_chunk))
+    return density
+
+
+def saveMapImage(density) -> None:
+    with console.status("2/4 colouring the map…"):
+        map_image = tf.set_background(tf.shade(density, cmap=MAP_COLOURS, how="eq_hist"), "black")
+        map_image.to_pil().convert("RGB").save(MAP_PATH)
+    console.print(f"[green]✓[/] 2/4 {MAP_PATH.name}")
+
+
+def exportTopPeople(connection, frame: MapFrame) -> None:
+    """most connected people, their position is in image pixels, for labels/search/click."""
+    with console.status("3/4 exporting people…"):
+        top_people = connection.execute(TOP_PEOPLE_QUERY, {
+            "left": frame.left, "top": frame.top, "side": frame.side,
+            "size": IMAGE_SIZE_PIXELS, "limit": PEOPLE_IN_SITE_DATA,
+        }).df()
+        SITE_DIR.mkdir(exist_ok=True)
+        columns = {column: top_people[column].tolist() for column in top_people.columns}
+        (SITE_DIR / "people.json").write_text(json.dumps(columns, separators=(",", ":")))
+    console.print(f"[green]✓[/] 3/4 people.json ({len(top_people):,} people)")
+
+
+def cutTiles() -> None:
+    """Zoom pyramid map."""
+    shutil.rmtree(SITE_DIR / "tiles_files", ignore_errors=True)
+    map_for_tiling = pyvips.Image.new_from_file(str(MAP_PATH))
+    map_for_tiling.set_progress(True)
+    with progress() as progress_bar:
+        task = progress_bar.add_task("4/4 tiles", total=100)
+        map_for_tiling.signal_connect(
+            "eval", lambda _image, status: progress_bar.update(task, completed=status.percent))
+        map_for_tiling.dzsave(str(SITE_DIR / "tiles"), suffix=f".webp[Q={TILE_QUALITY}]")
+        progress_bar.update(task, completed=100)
+
+
+def main() -> None:
+    with duckdb.connect(str(DB_PATH), read_only=True) as connection:
+        requireLayout(connection)
+        frame = MapFrame.around(connection)
+        saveMapImage(drawEdgeDensity(connection, frame))
+        exportTopPeople(connection, frame)
+    cutTiles()
+    console.print("\n[bold green]Site data ready.[/] Next: [bold]make preview[/]")
+
+
+if __name__ == "__main__":
+    main()

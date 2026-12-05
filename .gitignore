@@ -20,3 +20,8 @@ data/
 
 # macOS
 .DS_Store
+
+# site stuff
+site/tiles_files/
+site/tiles.dzi
+site/people.json
