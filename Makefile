@@ -19,8 +19,7 @@ cleanup:
 	uv run imdb-cleanup
 
 delete:
-	rm -f "$(DB_PATH)" "$(DB_PATH).wal"
-	@echo "DuckDB database deleted."
+	@[ -f "$(DB_PATH)" ] && rm -f "$(DB_PATH)" "$(DB_PATH).wal" && echo "Deleted $(DB_PATH)." || echo "No database at $(DB_PATH)."
 
 graph-setup:
 	uv sync --group graph
