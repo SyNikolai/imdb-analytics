@@ -7,6 +7,7 @@ Settings from map.toml.
 
 Run:  make layout
 """
+
 from common import console
 from layout_stages.checkpoint import loadCheckpoint, saveCheckpoint
 from layout_stages.load import loadGraph
@@ -31,17 +32,21 @@ def main() -> None:
         resumed = loadCheckpoint(vertex_count)
         if resumed:
             positions, completed_iterations = resumed
-            console.print(f"[yellow]↻[/] resuming at {completed_iterations}/{REFINE_TOTAL_ITERATIONS} "
-                          "refinement iterations")
+            console.print(
+                f"[yellow]↻[/] resuming at {completed_iterations}/{REFINE_TOTAL_ITERATIONS} "
+                "refinement iterations"
+            )
         else:
             positions, completed_iterations = initialPositions(graph, edges), 0
             saveCheckpoint(positions, completed_iterations)
 
-        del graph                                   # the refine worker builds its own copy
+        del graph  # the refine worker builds its own copy
         positions = refineLayout(edges, vertex_count, positions, completed_iterations)
         saveLayout(original_ids, positions)
     except KeyboardInterrupt:
-        console.print("\n[yellow]Stopped.[/] Run again to resume from the last checkpoint.")
+        console.print(
+            "\n[yellow]Stopped.[/] Run again to resume from the last checkpoint."
+        )
         raise SystemExit(130)
     console.print("\n[bold green]Layout done.[/] Next: [bold]make map[/]")
 

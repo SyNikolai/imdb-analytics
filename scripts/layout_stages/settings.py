@@ -1,4 +1,5 @@
 """Layout settings from map.toml (or the file named in MAP_CONFIG)."""
+
 from common import CONFIG, DATA_DIR
 
 SETTINGS = CONFIG["layout"]

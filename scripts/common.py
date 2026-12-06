@@ -7,9 +7,17 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from rich.console import Console
-from rich.progress import (BarColumn, MofNCompleteColumn, Progress, ProgressColumn,
-                           SpinnerColumn, TaskProgressColumn, TextColumn,
-                           TimeElapsedColumn, TimeRemainingColumn)
+from rich.progress import (
+    BarColumn,
+    MofNCompleteColumn,
+    Progress,
+    ProgressColumn,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+    TimeRemainingColumn,
+)
 from rich.text import Text
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,18 +33,28 @@ console = Console()
 
 class PeakMemory(ProgressColumn):
     """Peak memory of this process."""
+
     def render(self, task) -> Text:
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        peak_gigabytes = peak / 1e9 if sys.platform == "darwin" else peak / 1e6   # bytes on macOS, KB on Linux
+        peak_gigabytes = (
+            peak / 1e9 if sys.platform == "darwin" else peak / 1e6
+        )  # bytes on macOS, KB on Linux
         return Text(f"peak {peak_gigabytes:.1f} GB", style="magenta")
 
 
 def progress() -> Progress:
     return Progress(
-        SpinnerColumn(), TextColumn("[bold]{task.description}"), BarColumn(),
-        TaskProgressColumn(), MofNCompleteColumn(), TimeElapsedColumn(),
-        TextColumn("eta"), TimeRemainingColumn(), PeakMemory(),
-        console=console, refresh_per_second=4,
+        SpinnerColumn(),
+        TextColumn("[bold]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
+        TextColumn("eta"),
+        TimeRemainingColumn(),
+        PeakMemory(),
+        console=console,
+        refresh_per_second=4,
     )
 
 
@@ -45,7 +63,9 @@ def stage(name: str):
     """Print a ✓ line with the elapsed time when the stage finishes."""
     start_time = time.perf_counter()
     yield
-    console.print(f"[green]✓[/] {name} [dim]({formatDuration(time.perf_counter() - start_time)})[/]")
+    console.print(
+        f"[green]✓[/] {name} [dim]({formatDuration(time.perf_counter() - start_time)})[/]"
+    )
 
 
 def formatDuration(seconds: float) -> str:
