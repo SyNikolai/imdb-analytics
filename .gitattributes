@@ -1,0 +1,2 @@
+# dont count the jupyter in the statistics
+*.ipynb linguist-detectable=false
