@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMDb collaboration map</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/openseadragon@4.1/build/openseadragon/openseadragon.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<svg id="overlay"></svg>
+<aside id="panel">
+  <div id="search-area">
+    <a href="index.html" id="article-link">← Read the article</a>
+    <input id="search" placeholder="Search a person…" autocomplete="off" disabled>
+    <div id="results"></div>
+  </div>
+  <div id="details">
+    <div id="info">Loading people…</div>
+    <div id="legend" hidden>
+      <div class="bar"></div>
+      <div class="ends"><span>1 project</span><span id="legend-strongest"></span></div>
+    </div>
+    <div id="projects"></div>
+    <div id="collaborators"></div>
+  </div>
+  <div id="credit">
+    Information courtesy of IMDb (<a href="https://www.imdb.com">imdb.com</a>). Used with permission.
+    Non-commercial use only.
+  </div>
+</aside>
+</body>
+</html>
