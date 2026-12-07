@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title$</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="story.css">
+$math$
+<script src="https://cdn.jsdelivr.net/npm/openseadragon@4.1/build/openseadragon/openseadragon.min.js"></script>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/story.js"></script>
+<script type="module" src="js/findings.js"></script>
+</head>
+<body class="story">
+<main id="article">
+  <header>
+    <h1>$title$</h1>
+$if(subtitle)$
+    <p class="subtitle">$subtitle$</p>
+$endif$
+    <p class="byline">$if(author)$$author$ · $endif$$if(date)$$date$ · $endif$<a href="map.html">Open the full map →</a></p>
+  </header>
+$body$
+  <footer>
+    Information courtesy of IMDb (<a href="https://www.imdb.com">imdb.com</a>). Used with permission.
+    Data from the <a href="https://developer.imdb.com/non-commercial-datasets/">IMDb Non-Commercial Datasets</a>,
+    used for non-commercial purposes only.
+  </footer>
+</main>
+<div id="map-pane">
+  <div id="map"></div>
+  <svg id="overlay"></svg>
+  <aside id="panel">
+    <div id="search-area">
+      <input id="search" placeholder="Search a person…" autocomplete="off" disabled>
+      <div id="results"></div>
+    </div>
+    <div id="details">
+      <div id="info">Loading people…</div>
+      <div id="legend" hidden>
+        <div class="bar"></div>
+        <div class="ends"><span>1 project</span><span id="legend-strongest"></span></div>
+      </div>
+      <div id="projects"></div>
+      <div id="collaborators"></div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

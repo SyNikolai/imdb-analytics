@@ -1,23 +1,24 @@
 [project]
 name = "imdb-analytics"
 version = "0.1.0"
-description = "Add your description here"
+description = "IMDb datasets loaded into a DuckDB warehouse (raw, staging, marts)"
 readme = "README.md"
 authors = [
     { name = "SyNikolai", email = "simnikolad@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "matplotlib>=3.11.2",
-    "numpy>=2.5.4",
-    "scipy>=1.18.1",
+    "duckdb>=2.0.1",
+    "requests>=2.34.2",
+    "rich>=15.0.0",
 ]
 
 [project.scripts]
 imdb-download = "imdb_analytics.data_downloader:main"
 imdb-build-db = "imdb_analytics.database_builder:main"
-imdb-verify-db = "imdb_analytics.database_verifier:main"
+imdb-report = "imdb_analytics.database_report:main"
 imdb-cleanup = "imdb_analytics.data_cleaner:main"
+imdb-export-parquet = "imdb_analytics.parquet_exporter:main"
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]
@@ -26,9 +27,23 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
-    "numpy>=2.5.4",
     "pandas>=3.1.1",
     "pytest>=9.2.0",
-    "requests>=2.34.2",
     "ruff>=0.17.4",
 ]
+graph = [
+    "datashader>=0.19.1",
+    "ghp-import>=2.1.0",
+    "igraph>=1.0.0",
+    "numpy>=2.5.4",
+    "pandas>=3.1.1",
+    "pypandoc-binary>=1.17",
+    "pyvips[binary]>=3.2.0",
+    "scipy>=1.18.1",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common", "imdb_analytics", "layout_stages", "render_stages"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
