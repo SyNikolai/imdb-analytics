@@ -2,24 +2,12 @@
 
 [layout]
 skeleton_max_vertices = 10_000
-skeleton_iterations = 100
-refine_total_iterations = 10
-refine_iterations_per_chunk = 5
 placement_scatter = 0.3
-
-[layout.forceatlas2]
-linLogMode = true
-outboundAttractionDistribution = true
-scalingRatio = 2.0
-gravity = 1.0
-barnesHutTheta = 1.2
-jitterTolerance = 1.0
 
 [render]
 image_size_pixels = 4096
 people_in_site_data = 10_000
-edge_chunk_vectors = 1024
+collaborators_per_person = 50
+titles_per_collaboration = 20
+collaboration_buckets = 100
 tile_quality = 70
-length_classes = ["short", "medium", "long"]
-length_quantiles = [0.5, 0.9]
-length_colours = ["#3b82f6", "#2dd4bf", "#fb923c"]

@@ -4,212 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IMDb collaboration map</title>
+<link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/openseadragon@4.1/build/openseadragon/openseadragon.min.js"></script>
-<style>
-  html, body { margin: 0; height: 100%; background: #000; color: #eee; font: 14px system-ui, sans-serif; }
-  #map { position: absolute; inset: 0; }
-  #panel { position: absolute; top: 12px; left: 12px; z-index: 10; width: 270px;
-           background: rgba(20, 20, 30, .88); padding: 10px; border-radius: 8px; }
-  #search { width: 100%; box-sizing: border-box; padding: 6px; border: 0; border-radius: 4px; }
-  #results div { padding: 4px; cursor: pointer; }
-  #results div:hover { background: #334; }
-  #info { margin-top: 8px; line-height: 1.4; }
-  #info a { color: #7fc8ff; }
-  #legend { margin-top: 10px; display: flex; gap: 10px; font-size: 12px; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
-  .label { color: #fff; font-size: 12px; white-space: nowrap; text-shadow: 0 0 3px #000; pointer-events: none; }
-  .marker { width: 12px; height: 12px; border-radius: 50%; background: #ff5a4e;
-            box-shadow: 0 0 8px #ff5a4e; pointer-events: none; }
-</style>
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
 <div id="map"></div>
-<div id="panel">
-  <input id="search" placeholder="Search a person…" autocomplete="off" disabled>
-  <div id="results"></div>
-  <div id="info">Loading people…</div>
-  <div id="legend"></div>
-</div>
-
-<script>
-const OPENSEADRAGON_IMAGES = "https://cdn.jsdelivr.net/npm/openseadragon@4.1/build/openseadragon/images/";
-const MAX_VISIBLE_LABELS = 40;
-const MAX_SEARCH_RESULTS = 8;
-const CLICK_RADIUS_SCREEN_PIXELS = 15;
-
-OpenSeadragon.setImageFormatsSupported({ webp: true });   // allow the WebP tiles
-const viewer = OpenSeadragon({
-  id: "map",
-  tileSources: "tiles.dzi",
-  showNavigator: true,
-  navigatorPosition: "BOTTOM_RIGHT",
-  navigationControlAnchor: OpenSeadragon.ControlAnchor.TOP_RIGHT,   // zoom buttons away from the panel
-  maxZoomPixelRatio: 4,
-  gestureSettingsMouse: { clickToZoom: false },   // a click identifies instead of zooming
-  prefixUrl: OPENSEADRAGON_IMAGES
-});
-const viewport = () => viewer.viewport;
-const searchInput = document.getElementById("search");
-const searchResults = document.getElementById("results");
-const infoPanel = document.getElementById("info");
-
-let people = null;          // people.json: name, nid, titles, px, py (most connected first)
-let labelElements = [];
-let selectionMarker = null;
-
-// ---------- helpers ----------
-
-function createElement(className, text) {
-  const element = document.createElement("div");
-  element.className = className;
-  element.textContent = text;
-  return element;
-}
-
-function addOverlay(element, location, placement) {
-  viewer.addOverlay({ element, location, placement });
-  return element;
-}
-
-function personLocation(personIndex) {
-  return viewport().imageToViewportCoordinates(people.px[personIndex], people.py[personIndex]);
-}
-
-function isInside(area, personIndex) {
-  const x = people.px[personIndex], y = people.py[personIndex];
-  return x >= area.x && y >= area.y && x <= area.x + area.width && y <= area.y + area.height;
-}
-
-function imdbUrl(personIndex) {
-  return `https://www.imdb.com/name/nm${String(people.nid[personIndex]).padStart(7, "0")}/`;
-}
-
-// ---------- labels: the most connected people inside the current view ----------
-
-function updateLabels() {
-  if (!people) return;
-  labelElements.forEach(element => viewer.removeOverlay(element));
-  labelElements = [];
-  const visibleArea = viewport().viewportToImageRectangle(viewport().getBounds());
-  for (let personIndex = 0;
-       personIndex < people.name.length && labelElements.length < MAX_VISIBLE_LABELS;
-       personIndex++) {
-    if (!isInside(visibleArea, personIndex)) continue;
-    const label = createElement("label", "• " + people.name[personIndex]);
-    labelElements.push(addOverlay(label, personLocation(personIndex), OpenSeadragon.Placement.LEFT));
-  }
-}
-
-// ---------- selecting a person ----------
-
-function showPersonInfo(personIndex) {
-  const name = document.createElement("b");
-  name.textContent = people.name[personIndex];
-  const link = document.createElement("a");
-  link.href = imdbUrl(personIndex);
-  link.target = "_blank";
-  link.textContent = "IMDb page";
-  infoPanel.replaceChildren(name, document.createElement("br"),
-                            `${people.titles[personIndex]} titles · `, link);
-}
-
-function selectPerson(personIndex, flyToPerson) {
-  const location = personLocation(personIndex);
-  if (flyToPerson) {
-    viewport().zoomTo(viewport().getMaxZoom() / 4, location);
-    viewport().panTo(location);
-  }
-  if (selectionMarker) viewer.removeOverlay(selectionMarker);
-  selectionMarker = addOverlay(createElement("marker", ""), location, OpenSeadragon.Placement.CENTER);
-  showPersonInfo(personIndex);
-}
-
-// ---------- search ----------
-
-function findMatchingPeople(searchText) {
-  const matches = [];
-  for (let personIndex = 0;
-       personIndex < people.name.length && matches.length < MAX_SEARCH_RESULTS;
-       personIndex++) {
-    if (people.name[personIndex].toLowerCase().includes(searchText)) matches.push(personIndex);
-  }
-  return matches;
-}
-
-function showSearchResults() {
-  searchResults.replaceChildren();
-  const searchText = searchInput.value.trim().toLowerCase();
-  if (!people || searchText.length < 2) return;
-  for (const personIndex of findMatchingPeople(searchText)) {
-    const row = createElement("", `${people.name[personIndex]} (${people.titles[personIndex]})`);
-    row.onclick = () => {
-      selectPerson(personIndex, true);
-      searchResults.replaceChildren();
-      searchInput.value = people.name[personIndex];
-    };
-    searchResults.appendChild(row);
-  }
-}
-
-// ---------- click to identify ----------
-
-function nearestPersonTo(point, maxDistance) {
-  let nearestPerson = -1;
-  let nearestDistanceSquared = maxDistance * maxDistance;
-  for (let personIndex = 0; personIndex < people.px.length; personIndex++) {
-    const deltaX = people.px[personIndex] - point.x;
-    const deltaY = people.py[personIndex] - point.y;
-    const distanceSquared = deltaX * deltaX + deltaY * deltaY;
-    if (distanceSquared < nearestDistanceSquared) {
-      nearestDistanceSquared = distanceSquared;
-      nearestPerson = personIndex;
-    }
-  }
-  return nearestPerson;
-}
-
-function identifyClickedPerson(event) {
-  if (!event.quick || !people) return;                       // ignore drags
-  const clickedPoint = viewport().viewerElementToImageCoordinates(event.position);
-  const radiusInImagePixels = CLICK_RADIUS_SCREEN_PIXELS / viewport().viewportToImageZoom(viewport().getZoom());
-  const nearestPerson = nearestPersonTo(clickedPoint, radiusInImagePixels);
-  if (nearestPerson >= 0) selectPerson(nearestPerson, false);
-}
-
-// ---------- start ----------
-
-async function loadPeople() {
-  try {
-    const response = await fetch("people.json");
-    if (!response.ok) throw new Error(response.statusText);
-    people = await response.json();
-    searchInput.disabled = false;
-    infoPanel.textContent = "Scroll to zoom, drag to pan, click near a person to identify them.";
-    updateLabels();
-  } catch {
-    infoPanel.textContent = "Could not load people.json.";
-  }
-}
-
-async function loadLegend() {
-  const response = await fetch("map_info.json");
-  if (!response.ok) return;                       // no legend: map still works
-  const mapInfo = await response.json();
-  const legend = document.getElementById("legend");
-  mapInfo.length_classes.forEach((className, classIndex) => {
-    const entry = document.createElement("span");
-    const swatch = createElement("swatch", "");
-    swatch.style.background = mapInfo.length_colours[classIndex];
-    entry.append(swatch, `${className} ties`);
-    legend.appendChild(entry);
-  });
-}
-
-viewer.addHandler("animation-finish", updateLabels);
-viewer.addHandler("canvas-click", identifyClickedPerson);
-searchInput.addEventListener("input", showSearchResults);
-loadPeople();
-loadLegend();
-</script>
+<svg id="overlay"></svg>
+<aside id="panel">
+  <div id="search-area">
+    <input id="search" placeholder="Search a person…" autocomplete="off" disabled>
+    <div id="results"></div>
+  </div>
+  <div id="details">
+    <div id="info">Loading people…</div>
+    <div id="legend" hidden>
+      <div class="bar"></div>
+      <div class="ends"><span>1 project</span><span id="legend-strongest"></span></div>
+    </div>
+    <div id="projects"></div>
+    <div id="collaborators"></div>
+  </div>
+</aside>
 </body>
 </html>

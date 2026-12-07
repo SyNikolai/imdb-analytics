@@ -1,10 +1,9 @@
-DB_PATH ?= data/imdb.duckdb
+DB_PATH := data/imdb.duckdb
+GRAPH   := uv run --group graph python
+TEST    := MAP_CONFIG=map.test.toml
 
-all:
-	uv run imdb-download
-	uv run imdb-build-db
-	uv run imdb-verify-db
-	uv run imdb-cleanup
+# warehouse
+all: download build verify cleanup
 
 download:
 	uv run imdb-download
@@ -18,27 +17,19 @@ verify:
 cleanup:
 	uv run imdb-cleanup
 
-delete:
-	@if [ -f "$(DB_PATH)" ]; then \
-		rm -f "$(DB_PATH)" "$(DB_PATH).wal"; \
-		echo "Deleted $(DB_PATH)."; \
-	else \
-		echo "No database found at $(DB_PATH); nothing to delete."; \
-	fi
-
+# collaboration map
 graph-setup:
 	uv sync --group graph
 
 layout:
-	uv run --group graph python scripts/layout.py
+	$(GRAPH) scripts/layout.py
 
 map:
-	uv run --group graph python scripts/render_site.py
+	$(GRAPH) scripts/render_site.py
 
 test-map:
-	rm -f data/layout_checkpoint.npz
-	MAP_CONFIG=map.test.toml uv run --group graph python scripts/layout.py
-	MAP_CONFIG=map.test.toml uv run --group graph python scripts/render_site.py
+	$(TEST) $(GRAPH) scripts/layout.py
+	$(TEST) $(GRAPH) scripts/render_site.py
 
 preview:
 	@echo "Open http://localhost:8000"
@@ -47,9 +38,13 @@ preview:
 publish:
 	uv run --group graph ghp-import -n -p -f -o site
 
+# cleaning up
+delete:
+	@[ -f "$(DB_PATH)" ] && rm -f "$(DB_PATH)" "$(DB_PATH).wal" && echo "Deleted $(DB_PATH)." || echo "No database at $(DB_PATH)."
+
 purge:
-	@read -p "Delete all IMDb data, databases, layout and generated site files? [y/N] " answer && [ "$$answer" = y ]
-	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json
+	@read -p "Delete all IMDb data, databases and generated site files? [y/N] " answer && [ "$$answer" = y ]
+	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json site/map_info.json site/collaborations
 	@echo "Purged. Run 'make all' to start again."
 
-.PHONY: all download build verify cleanup delete graph-setup layout map test-map preview publish purge
+.PHONY: all download build verify cleanup graph-setup layout map test-map preview publish delete purge

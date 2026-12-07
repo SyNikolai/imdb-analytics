@@ -1,0 +1,42 @@
+html, body { margin: 0; height: 100%; background: #000; color: #eee; font: 14px system-ui, sans-serif; }
+a { color: #7fc8ff; }
+#map { position: absolute; inset: 0; }
+
+/* names, dots and lines drawn over the map */
+#overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+           z-index: 5; pointer-events: none; overflow: visible; }
+#overlay line { stroke-opacity: .9; pointer-events: stroke; cursor: pointer; }
+#overlay line:hover, #overlay line.active { stroke: #fbbf24; stroke-opacity: 1; }
+#overlay circle { stroke: #000; stroke-width: 1.5; }
+#overlay circle.person { fill: #fff; }
+#overlay circle.selected { fill: #fbbf24; filter: drop-shadow(0 0 4px #fbbf24); }
+#overlay circle.hover { fill: none; stroke: #fbbf24; stroke-width: 2.5; }
+#overlay text { font: 600 13px system-ui, sans-serif; fill: #fff; paint-order: stroke;
+                stroke: rgba(0, 0, 0, .9); stroke-width: 4px; stroke-linejoin: round; }
+#overlay text.clickable { pointer-events: auto; cursor: pointer; }
+#overlay text.clickable:hover, #overlay text.hover { fill: #fbbf24; }
+#overlay text.selected { fill: #fbbf24; font-size: 16px; font-weight: 700; stroke-width: 5px; }
+
+/* side panel: search stays at the top, details scroll */
+#panel { position: absolute; top: 12px; left: 12px; z-index: 10; width: 300px; max-height: calc(100% - 24px);
+         display: flex; flex-direction: column; background: rgba(20, 20, 30, .92); border-radius: 8px; }
+#search-area { padding: 10px 10px 0; }
+#search { width: 100%; box-sizing: border-box; padding: 6px; border: 0; border-radius: 4px; }
+#results div { padding: 4px; cursor: pointer; }
+#results div:hover { background: #334; }
+#results div.empty { color: #9ca3af; cursor: default; background: none; }
+#details { padding: 0 10px 10px; overflow-y: auto; }
+#info { margin-top: 8px; line-height: 1.4; }
+#info b { color: #fbbf24; }
+#legend { margin-top: 8px; font-size: 11px; color: #9ca3af; }
+#legend .bar { height: 6px; border-radius: 3px;
+               background: linear-gradient(to right, hsl(0, 85%, 88%), hsl(0, 85%, 30%)); }
+#legend .ends { display: flex; justify-content: space-between; }
+#projects, #collaborators { margin-top: 8px; font-size: 12px; }
+#projects ul { margin: 4px 0; padding-left: 18px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: #9ca3af; font-weight: 500; }
+th, td { padding: 3px 4px; }
+.count { text-align: right; }
+tr.row { cursor: pointer; }
+tr.row:hover, tr.row.active { background: #334; }

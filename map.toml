@@ -1,25 +1,13 @@
 # Settings for the collaboration map (make layout / make map).
 
 [layout]
-skeleton_max_vertices = 50_000
-skeleton_iterations = 300
-refine_total_iterations = 50
-refine_iterations_per_chunk = 5
-placement_scatter = 0.3
-
-[layout.forceatlas2]
-linLogMode = true
-outboundAttractionDistribution = true
-scalingRatio = 2.0
-gravity = 1.0
-barnesHutTheta = 1.2
-jitterTolerance = 1.0
+skeleton_max_vertices = 50_000      # dense core laid out with DrL; more -> more real structure, DrL time grows ~linearly
+placement_scatter = 0.3             # random spread when placing everyone else, in edge lengths
 
 [render]
-image_size_pixels = 12288           # memory grows with size × number of length classes
+image_size_pixels = 12288           # width and height of the map image
 people_in_site_data = 50_000        # individuals available for labels, search and click
-edge_chunk_vectors = 1024           # 1024 × 2048 ≈ 2M edges per chunk
+collaborators_per_person = 50       # strongest collaborators stored per person
+titles_per_collaboration = 20       # shared titles listed per collaborator
+collaboration_buckets = 500         # files the collaboration data is split into
 tile_quality = 80                   # WebP quality of the tiles (lower = smaller site)
-length_classes = ["short", "medium", "long"]          # legend names, shortest first
-length_quantiles = [0.5, 0.9]                          # class boundaries: one fewer than the classes
-length_colours = ["#3b82f6", "#2dd4bf", "#fb923c"]     # blue, teal, orange

@@ -1,27 +1,21 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
 *.egg-info
-
-# Virtual environments
 .venv
 
-# Data
+# Data: downloaded and generated, never committed
 data/
-*.db
-*.tsv
-*.tsv.gz
-*.sql
-*.duckdb
-*.duckdb.wal
 
-# macOS
-.DS_Store
-
-# site stuff
+# Generated site files: published with `make publish`, never committed
 site/tiles_files/
 site/tiles.dzi
 site/people.json
+site/map_info.json
+site/collaborations/
+
+# macOS
+.DS_Store

@@ -1,15 +1,11 @@
-"""Stage 2: lay out the dense core of the network with ForceAtlas2."""
+"""Stage 2: lay out the dense core of the network with DrL."""
 import igraph as ig
 import numpy as np
-from common import progress, stage
-from layout_stages.forceatlas import forceAtlas
-from layout_stages.graph_tools import (
-    largestComponent,
-    meanEdgeLength,
-    subgraphEdges,
-    symmetricAdjacency,
-)
-from layout_stages.settings import SKELETON_ITERATIONS, SKELETON_MAX_VERTICES
+
+from common import CONFIG, progress, stage
+from layout_stages.graph_tools import connectedCoreMask, meanEdgeLength, subgraphEdges
+
+SKELETON_MAX_VERTICES = CONFIG["layout"]["skeleton_max_vertices"]
 
 
 def minimumCoreNumber(core_number: np.ndarray) -> int:
@@ -19,26 +15,30 @@ def minimumCoreNumber(core_number: np.ndarray) -> int:
     return int(np.argmax(small_enough)) if small_enough.any() else len(small_enough) - 1
 
 
-def skeletonVertices(graph: ig.Graph, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Ids (in the full graph) and edges of the skeleton: the k-core, kept to one connected piece."""
-    core_number = np.asarray(graph.coreness())
-    core_ids, core_edges = subgraphEdges(edges, core_number >= minimumCoreNumber(core_number))
-    connected_ids, skeleton_edges = subgraphEdges(core_edges, largestComponent(core_edges, len(core_ids)))
-    return core_ids[connected_ids], skeleton_edges
+def drlLayout(edges: np.ndarray, vertex_count: int, description: str) -> np.ndarray:
+    """igraph's DrL layout."""
+    graph = ig.Graph(n=vertex_count, edges=edges)
+    with progress() as progress_bar:
+        task = progress_bar.add_task(description, total=100)
+
+        def showDrlProgress(_message, percent):
+            progress_bar.update(task, completed=percent)
+            progress_bar.refresh()                     # DrL blocks Python, so redraw from here
+
+        ig.set_progress_handler(showDrlProgress)
+        try:
+            return np.asarray(graph.layout_drl().coords)
+        finally:
+            ig.set_progress_handler(None)
 
 
-def layoutSkeleton(graph: ig.Graph, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Positions for the skeleton (scaled so an average edge is 1 unit long) and which vertices are placed."""
-    with stage("2/5 skeleton"):
-        skeleton_ids, skeleton_edges = skeletonVertices(graph, edges)
-        adjacency = symmetricAdjacency(skeleton_edges, len(skeleton_ids))
-        with progress() as progress_bar:
-            task = progress_bar.add_task(f"2/5 skeleton ({len(skeleton_ids):,} vertices)",
-                                         total=SKELETON_ITERATIONS)
-            coords = forceAtlas(adjacency, None, SKELETON_ITERATIONS, progress_bar, task)
+def layoutSkeleton(edges: np.ndarray, core_number: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Positions for the skeleton - scaled so an average edge is 1 unit long."""
+    with stage("2/4 skeleton"):
+        in_skeleton = connectedCoreMask(edges, core_number, minimumCoreNumber(core_number))
+        skeleton_ids, skeleton_edges = subgraphEdges(edges, in_skeleton)
+        coords = drlLayout(skeleton_edges, len(skeleton_ids), f"2/4 skeleton ({len(skeleton_ids):,} vertices)")
 
-        positions = np.zeros((graph.vcount(), 2))
+        positions = np.zeros((len(core_number), 2))
         positions[skeleton_ids] = coords / meanEdgeLength(coords, skeleton_edges)
-        is_placed = np.zeros(graph.vcount(), dtype=bool)
-        is_placed[skeleton_ids] = True
-    return positions, is_placed
+    return positions, in_skeleton
