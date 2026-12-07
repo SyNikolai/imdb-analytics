@@ -45,6 +45,7 @@ preview:
 	uv run python -m http.server -d site 8000
 
 publish: article
+	find site -name .DS_Store -delete
 	uv run --group graph ghp-import -n -p -f -o site
 
 # cleaning up

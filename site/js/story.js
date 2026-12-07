@@ -39,3 +39,5 @@ const stepObserver = new IntersectionObserver(
   entries => entries.filter(entry => entry.isIntersecting).forEach(entry => showStep(entry.target)),
   { rootMargin: MIDDLE_OF_SCREEN });
 document.querySelectorAll(".step").forEach(step => stepObserver.observe(step));
+
+showStep(document.querySelector(".step"));          // the opening step is active before any scrolling
