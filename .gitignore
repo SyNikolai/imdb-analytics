@@ -16,6 +16,8 @@ site/tiles.dzi
 site/people.json
 site/map_info.json
 site/collaborations/
+site/index.html
+site/findings.json
 
 # macOS
 .DS_Store

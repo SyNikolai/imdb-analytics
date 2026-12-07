@@ -21,6 +21,7 @@ a { color: #7fc8ff; }
 #panel { position: absolute; top: 12px; left: 12px; z-index: 10; width: 300px; max-height: calc(100% - 24px);
          display: flex; flex-direction: column; background: rgba(20, 20, 30, .92); border-radius: 8px; }
 #search-area { padding: 10px 10px 0; }
+#article-link { display: block; font-size: 12px; margin-bottom: 8px; }
 #search { width: 100%; box-sizing: border-box; padding: 6px; border: 0; border-radius: 4px; }
 #results div { padding: 4px; cursor: pointer; }
 #results div:hover { background: #334; }
@@ -34,6 +35,8 @@ a { color: #7fc8ff; }
 #legend .ends { display: flex; justify-content: space-between; }
 #projects, #collaborators { margin-top: 8px; font-size: 12px; }
 #projects ul { margin: 4px 0; padding-left: 18px; }
+#credit { padding: 6px 10px 8px; font-size: 10px; line-height: 1.4; color: #6b7280; border-top: 1px solid #2a2a3a; }
+#credit a { color: inherit; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; color: #9ca3af; font-weight: 500; }
 th, td { padding: 3px 4px; }

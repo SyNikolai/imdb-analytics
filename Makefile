@@ -41,7 +41,10 @@ preview:
 	@echo "Open http://localhost:8000"
 	uv run python -m http.server -d site 8000
 
-publish:
+article:
+	uv run --group graph python scripts/build_article.py
+
+publish: article
 	uv run --group graph ghp-import -n -p -f -o site
 
 # cleaning up
@@ -50,7 +53,7 @@ delete:
 
 purge:
 	@read -p "Delete all IMDb data, databases and generated site files? [y/N] " answer && [ "$$answer" = y ]
-	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json site/map_info.json site/collaborations
+	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json site/map_info.json site/collaborations site/index.html site/findings.json
 	@echo "Purged. Run 'make all' to start again."
 
-.PHONY: all download build report export test cleanup graph-setup layout map test-map preview publish delete purge
+.PHONY: all download build report export test cleanup graph-setup layout map test-map preview article publish delete purge

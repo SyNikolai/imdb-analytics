@@ -38,6 +38,7 @@ graph = [
     "numpy>=2.5.4",
     "pandas>=3.1.1",
     "pillow>=13.0.0",
+    "pypandoc-binary>=1.17",
     "pyvips[binary]>=3.2.0",
     "scipy>=1.18.1",
 ]
