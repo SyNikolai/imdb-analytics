@@ -3,7 +3,7 @@ GRAPH   := uv run --group graph python
 TEST    := MAP_CONFIG=map.test.toml
 
 # warehouse
-all: download build report export test cleanup
+all: download build export report test cleanup
 
 download:
 	uv run imdb-download
