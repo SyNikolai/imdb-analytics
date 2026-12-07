@@ -10,12 +10,13 @@ requires-python = ">=3.13"
 dependencies = [
     "duckdb>=2.0.1",
     "requests>=2.34.2",
+    "rich>=15.0.0",
 ]
 
 [project.scripts]
 imdb-download = "imdb_analytics.data_downloader:main"
 imdb-build-db = "imdb_analytics.database_builder:main"
-imdb-verify-db = "imdb_analytics.database_verifier:main"
+imdb-report = "imdb_analytics.database_report:main"
 imdb-cleanup = "imdb_analytics.data_cleaner:main"
 imdb-export-parquet = "imdb_analytics.parquet_exporter:main"
 
@@ -38,9 +39,11 @@ graph = [
     "pandas>=3.1.1",
     "pillow>=13.0.0",
     "pyvips[binary]>=3.2.0",
-    "rich>=15.0.0",
     "scipy>=1.18.1",
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["common", "imdb_analytics", "layout_stages", "render_stages"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

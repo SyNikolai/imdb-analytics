@@ -61,8 +61,17 @@ jobs:
       - name: Build database
         run: uv run imdb-build-db
 
-      - name: Verify database
-        run: uv run imdb-verify-db
+      - name: Data quality checks
+        run: uv run pytest
+      
+      - name: Warehouse report
+        run: uv run imdb-report
+
+      - name: Export Parquet
+        run: uv run imdb-export-parquet
+        
+      - name: Data quality tests
+        run: uv run pytest
 
       - name: Clean up source files
         run: uv run imdb-cleanup

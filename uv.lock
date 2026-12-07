@@ -368,6 +368,7 @@ source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "requests" },
+    { name = "rich" },
 ]
 
 [package.dev-dependencies]
@@ -385,7 +386,6 @@ graph = [
     { name = "pandas" },
     { name = "pillow" },
     { name = "pyvips", extra = ["binary"] },
-    { name = "rich" },
     { name = "scipy" },
 ]
 
@@ -393,6 +393,7 @@ graph = [
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "requests", specifier = ">=2.34.2" },
+    { name = "rich", specifier = ">=15.0.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -410,7 +411,6 @@ graph = [
     { name = "pandas", specifier = ">=3.1.1" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pyvips", extras = ["binary"], specifier = ">=3.2.0" },
-    { name = "rich", specifier = ">=15.0.0" },
     { name = "scipy", specifier = ">=1.18.1" },
 ]
 

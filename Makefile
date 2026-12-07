@@ -3,7 +3,7 @@ GRAPH   := uv run --group graph python
 TEST    := MAP_CONFIG=map.test.toml
 
 # warehouse
-all: download build verify export cleanup
+all: download build report export test cleanup
 
 download:
 	uv run imdb-download
@@ -11,11 +11,14 @@ download:
 build:
 	uv run imdb-build-db
 
-verify:
-	uv run imdb-verify-db
+report:
+	uv run imdb-report
 
 export:
 	uv run imdb-export-parquet
+
+test:
+	uv run pytest
 
 cleanup:
 	uv run imdb-cleanup
@@ -50,4 +53,4 @@ purge:
 	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json site/map_info.json site/collaborations
 	@echo "Purged. Run 'make all' to start again."
 
-.PHONY: all download build verify export cleanup graph-setup layout map test-map preview publish delete purge
+.PHONY: all download build report export test cleanup graph-setup layout map test-map preview publish delete purge
