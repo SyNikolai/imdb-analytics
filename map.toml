@@ -1,11 +1,19 @@
 # Settings for the collaboration map (make layout / make map).
 
 [layout]
-skeleton_max_vertices = 50_000      # dense core laid out first with DrL; time grows roughly linearly
-refine_total_iterations = 50        # 0 skips refinement; most of the gain comes early
-refine_iterations_per_chunk = 5     # iterations between checkpoints / progress updates
-refine_start_temperature = 2.0      # max move per iteration at the start, in edge lengths
-placement_scatter = 0.3             # random spread when placing vertices, in edge lengths
+skeleton_max_vertices = 50_000
+skeleton_iterations = 300
+refine_total_iterations = 50
+refine_iterations_per_chunk = 5
+placement_scatter = 0.3
+
+[layout.forceatlas2]
+linLogMode = true
+outboundAttractionDistribution = true
+scalingRatio = 2.0
+gravity = 1.0
+barnesHutTheta = 1.2
+jitterTolerance = 1.0
 
 [render]
 image_size_pixels = 12288           # memory grows with size × number of length classes

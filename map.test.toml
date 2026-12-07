@@ -2,10 +2,18 @@
 
 [layout]
 skeleton_max_vertices = 10_000
+skeleton_iterations = 100
 refine_total_iterations = 10
 refine_iterations_per_chunk = 5
-refine_start_temperature = 2.0
 placement_scatter = 0.3
+
+[layout.forceatlas2]
+linLogMode = true
+outboundAttractionDistribution = true
+scalingRatio = 2.0
+gravity = 1.0
+barnesHutTheta = 1.2
+jitterTolerance = 1.0
 
 [render]
 image_size_pixels = 4096

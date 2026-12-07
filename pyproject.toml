@@ -34,11 +34,21 @@ dev = [
     "requests>=2.34.2",
     "ruff>=0.17.4",
 ]
+fa2 = []
 graph = [
+    "cython>=3.3.2",
     "datashader>=0.19.1",
+    "fa2>=1.1.2",
     "ghp-import>=2.1.0",
     "igraph>=1.0.0",
     "pandas>=3.1.1",
     "pyvips[binary]>=3.2.0",
     "rich>=15.0.0",
+    "setuptools>=84.2.1",
 ]
+
+[tool.uv]
+no-build-isolation-package = ["fa2"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common", "layout_stages"]

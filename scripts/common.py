@@ -55,6 +55,7 @@ def progress() -> Progress:
         PeakMemory(),
         console=console,
         refresh_per_second=4,
+        speed_estimate_period=3600,
     )
 
 

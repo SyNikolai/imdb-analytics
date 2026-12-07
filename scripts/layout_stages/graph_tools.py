@@ -1,7 +1,7 @@
 """Small graph helpers shared by the stages."""
 
 import numpy as np
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import connected_components
 
 
@@ -29,3 +29,10 @@ def meanEdgeLength(positions: np.ndarray, edges: np.ndarray) -> float:
     return float(
         np.linalg.norm(positions[edges[:, 0]] - positions[edges[:, 1]], axis=1).mean()
     )
+
+def symmetricAdjacency(edges: np.ndarray, vertex_count: int) -> csr_matrix:
+    """Sparse adjacency matrix with both directions of every edge, as ForceAtlas2 expects."""
+    rows = np.concatenate([edges[:, 0], edges[:, 1]])
+    columns = np.concatenate([edges[:, 1], edges[:, 0]])
+    weights = np.ones(len(rows), dtype=np.float32)
+    return coo_matrix((weights, (rows, columns)), shape=(vertex_count, vertex_count)).tocsr()
