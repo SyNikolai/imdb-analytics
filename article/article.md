@@ -6,9 +6,13 @@ date: "December 2026"
 ---
 
 ::: {.step}
-## <!-- opening heading -->
+## Who works with whom
 
-<!-- placeholder -->
+Every film and TV series is made by a group of people, and most of them have worked with others before. This map puts all of those connections from IMDb into one picture: around two million people, each placed close to the people they have shared a title with. People who keep working together end up near each other, so the bright, coloured regions are communities of the industry: a country's cinema, a genre, a studio's regular team.
+
+The map is built from IMDb's public data. Every person and every title is a point in a network, and every credit is a link between them. The position of each person comes from that network alone: nobody told the layout what a "Bollywood" or "Hollywood" region is. If those regions appear, it's because the people in them really do mostly work with each other.
+
+You can explore it yourself. Search for anyone, or click a point, to see their strongest collaborators: the redder the line, the more titles they shared, and clicking a line lists those titles. Long lines are the interesting ones. They connect people whose usual circles sit far apart on the map, and they show who links one part of the industry to another.
 :::
 
 ::: {.step}

@@ -6,10 +6,6 @@ import { state, viewport } from "./state.js";
 const MIDDLE_OF_SCREEN = "-45% 0px -45% 0px";   // a step counts as "current" when it crosses the middle
 const PERSON_VIEW_PADDING = 0.15;               // space around a person and their collaborators
 
-function personIndexOf(nid) {
-  return state.people.nid.indexOf(nid);
-}
-
 async function showPersonWithCollaborators(personIndex) {
   await selectPerson(personIndex);
   const person = state.selected;
@@ -27,11 +23,8 @@ function showStep(step) {
   step.classList.add("active");
 
   const { person, area } = step.dataset;
-  const personIndex = person ? personIndexOf(Number(person)) : -1;
-  if (personIndex >= 0) {
-    showPersonWithCollaborators(personIndex);
-    return;
-  }
+  const personIndex = person ? state.people.nid.indexOf(Number(person)) : -1;
+  if (personIndex >= 0) return showPersonWithCollaborators(personIndex);
   clearSelection();
   if (area) {
     const [x, y, width, height] = area.split(",").map(Number);

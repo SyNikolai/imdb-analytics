@@ -17,9 +17,14 @@ export const viewer = OpenSeadragon({
   navigatorPosition: "BOTTOM_RIGHT",
   navigationControlAnchor: OpenSeadragon.ControlAnchor.TOP_RIGHT,
   maxZoomPixelRatio: MAX_ZOOM_PIXEL_RATIO,
+  homeFillsViewer: true,          // open with the map filling the whole view, not letterboxed inside it
+  minZoomImageRatio: 1,           // the opening view is also the furthest you can zoom out
+  visibilityRatio: 1,             // the map always covers the view: no panning past its edges
+  constrainDuringPan: true,       // apply that while dragging too, not only after letting go
   gestureSettingsMouse: { clickToZoom: false },
   prefixUrl: OPENSEADRAGON_IMAGES,
 });
+
 export const viewport = () => viewer.viewport;
 
 export const state = {

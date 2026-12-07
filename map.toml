@@ -1,13 +1,20 @@
 # Settings for the collaboration map (make layout / make map).
 
 [layout]
-skeleton_max_vertices = 50_000      # dense core laid out with DrL; more -> more real structure, DrL time grows ~linearly
-placement_scatter = 0.3             # random spread when placing everyone else, in edge lengths
+skeleton_max_vertices = 500_000     # dense core laid out with DrL; more = more real structure, DrL time grows ~linearly
+placement_scatter = 0.5             # random spread when placing everyone else, in edge lengths
 
 [render]
 image_size_pixels = 12288           # width and height of the map image
 people_in_site_data = 50_000        # individuals available for labels, search and click
-collaborators_per_person = 50       # strongest collaborators stored per person
-titles_per_collaboration = 20       # shared titles listed per collaborator
+collaborators_per_person = 25       # strongest collaborators stored per person
+titles_per_collaboration = 5        # shared titles listed per collaborator
 collaboration_buckets = 500         # files the collaboration data is split into
 tile_quality = 80                   # WebP quality of the tiles (lower = smaller site)
+cluster_smoothing = 4.0             # blur of the density, in grid cells: higher = fewer, broader clusters
+colour_blending = 6.0               # how far colours fade into each other, in grid cells: higher = softer borders
+minimum_brightness = 0.7            # brightness of a pixel holding one person (0–1)
+brightness_gamma = 0.6              # below 1 brightens the middle of the range
+white_core_from = 0.9               # pixels denser than this share (on the log scale) blend towards white
+glow_radius_pixels = 6              # soft glow around people, so zoomed-out views stay bright
+glow_strength = 0.8                 # brightness of the densest glow (0–1)

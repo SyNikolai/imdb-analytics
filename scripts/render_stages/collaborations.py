@@ -5,7 +5,7 @@ import shutil
 import pandas as pd
 
 from common import CONFIG, console, stage
-from imdb_analytics.paths import SITE_DIR
+from imdb_analytics.paths import DATA_DIR, SITE_DIR
 from render_stages.frame import PIXEL_X, PIXEL_Y, MapFrame
 from render_stages.people import nameOrId
 
@@ -13,40 +13,51 @@ SETTINGS = CONFIG["render"]
 COLLABORATORS_PER_PERSON = SETTINGS["collaborators_per_person"]
 TITLES_PER_COLLABORATION = SETTINGS["titles_per_collaboration"]
 COLLABORATION_BUCKETS = SETTINGS["collaboration_buckets"]
+SPILL_DIRECTORY = DATA_DIR / "duckdb_temp"
 
-# One row per bucket file, as JSON: {"<nid>": [[name, nid, px, py, together, [[title, year], ...]], ...]}
+# One row per bucket file, already as JSON: {"<nid>": [[name, nid, px, py, together, [[title, year], ...]], ...]}
+# Ranks pairs by counts first (cheap, can spill to disk), then builds title lists only for the pairs kept.
 COLLABORATIONS_QUERY = f"""
-    WITH pairs AS (
-        SELECT person.nid AS nid, collaborator.nid AS collaborator_nid,
-               title.primaryTitle AS title, CAST(title.startYear AS VARCHAR) AS year
+    WITH pair_titles AS (               -- one row per title a site person shared with someone
+        SELECT person.nid, collaborator.nid AS collaborator_nid, person.tid
         FROM site_people
         JOIN marts.individual_project person USING (nid)
         JOIN marts.individual_project collaborator
           ON collaborator.tid = person.tid AND collaborator.nid <> person.nid
-        LEFT JOIN staging.title_basics title ON title.tid = person.tid
     ),
-    together AS (
-        SELECT nid, collaborator_nid,
-               COUNT(*)                          AS shared_count,
-               list([title, year] ORDER BY year) AS shared_titles
-        FROM pairs
+    strongest AS (                      -- each person's strongest collaborators, by number of shared titles
+        SELECT nid, collaborator_nid, COUNT(*) AS shared_count,
+               ROW_NUMBER() OVER (PARTITION BY nid ORDER BY COUNT(*) DESC, collaborator_nid) AS collaborator_rank
+        FROM pair_titles
+        GROUP BY nid, collaborator_nid
+        QUALIFY collaborator_rank <= $collaborators
+    ),
+    kept_titles AS (                    -- the first few shared titles, only for the pairs kept
+        SELECT strongest.nid, strongest.collaborator_nid,
+               title.primaryTitle AS title, CAST(title.startYear AS VARCHAR) AS year,
+               ROW_NUMBER() OVER (PARTITION BY strongest.nid, strongest.collaborator_nid
+                                  ORDER BY title.startYear, pair_titles.tid) AS title_rank
+        FROM strongest
+        JOIN pair_titles USING (nid, collaborator_nid)
+        LEFT JOIN staging.title_basics title ON title.tid = pair_titles.tid
+        QUALIFY title_rank <= $titles
+    ),
+    titles_per_pair AS (
+        SELECT nid, collaborator_nid, list([title, year] ORDER BY title_rank) AS shared_titles
+        FROM kept_titles
         GROUP BY nid, collaborator_nid
     ),
-    ranked AS (
-        SELECT *, ROW_NUMBER() OVER (PARTITION BY nid ORDER BY shared_count DESC, collaborator_nid) AS collaborator_rank
-        FROM together
-    ),
     collaborator_entries AS (
-        SELECT ranked.nid, ranked.collaborator_rank,
-               json_array({nameOrId('collaborator_name.primaryName', 'ranked.collaborator_nid')},
-                          ranked.collaborator_nid, {PIXEL_X}, {PIXEL_Y}, ranked.shared_count,
-                          list_slice(ranked.shared_titles, 1, $titles)) AS entry
-        FROM ranked
+        SELECT strongest.nid, strongest.collaborator_rank,
+               json_array({nameOrId('collaborator_name.primaryName', 'strongest.collaborator_nid')},
+                          strongest.collaborator_nid, {PIXEL_X}, {PIXEL_Y}, strongest.shared_count,
+                          titles_per_pair.shared_titles) AS entry
+        FROM strongest
+        JOIN titles_per_pair USING (nid, collaborator_nid)
         JOIN marts.vertices collaborator_vertex
-          ON collaborator_vertex.kind = 'individual' AND collaborator_vertex.imdb_id = ranked.collaborator_nid
+          ON collaborator_vertex.kind = 'individual' AND collaborator_vertex.imdb_id = strongest.collaborator_nid
         JOIN marts.layout layout_position ON layout_position.vid = collaborator_vertex.vid
-        LEFT JOIN staging.name_basics collaborator_name ON collaborator_name.nid = ranked.collaborator_nid
-        WHERE ranked.collaborator_rank <= $collaborators
+        LEFT JOIN staging.name_basics collaborator_name ON collaborator_name.nid = strongest.collaborator_nid
     ),
     per_person AS (
         SELECT nid, to_json(list(entry ORDER BY collaborator_rank)) AS collaborators
@@ -62,6 +73,8 @@ COLLABORATIONS_QUERY = f"""
 
 def exportCollaborations(connection, frame: MapFrame, site_people: pd.DataFrame) -> None:
     with stage("4/4 collaborations"), console.status("finding each person's strongest collaborators…"):
+        connection.execute("SET preserve_insertion_order = false")         # less memory for big joins
+        connection.execute(f"SET temp_directory = '{SPILL_DIRECTORY}'")    # where DuckDB spills what doesn't fit
         connection.register("site_people", site_people[["nid"]])
         buckets = connection.execute(COLLABORATIONS_QUERY, {
             **frame.queryParameters(),

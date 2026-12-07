@@ -2,12 +2,19 @@
 
 [layout]
 skeleton_max_vertices = 10_000
-placement_scatter = 0.3
+placement_scatter = 0.5
 
 [render]
 image_size_pixels = 4096
 people_in_site_data = 10_000
-collaborators_per_person = 50
-titles_per_collaboration = 20
+collaborators_per_person = 25
+titles_per_collaboration = 5
 collaboration_buckets = 100
 tile_quality = 70
+cluster_smoothing = 4.0
+colour_blending = 6.0
+minimum_brightness = 0.7
+brightness_gamma = 0.6
+white_core_from = 0.9
+glow_radius_pixels = 2              # a third of the full image, so a third of the glow
+glow_strength = 0.8

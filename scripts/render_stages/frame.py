@@ -7,6 +7,7 @@ import duckdb
 from common import CONFIG
 
 IMAGE_SIZE_PIXELS = CONFIG["render"]["image_size_pixels"]
+OUTLIER_SHARE = 0.0005      # left out on each side of each axis, so a few far-flung people don't shrink the map
 
 # the map shows people only; projects shape the layout but are not drawn
 INDIVIDUAL_POSITIONS = """
@@ -16,7 +17,7 @@ INDIVIDUAL_POSITIONS = """
     WHERE vertex.kind = 'individual'
 """
 
-# a layout position in image pixels (y flipped: image rows count down from the top); needs a
+#  a layout position in image pixels (y flipped: image rows count down from the top); needs a
 # `layout_position` row and the MapFrame parameters. Two decimals keep people in one pixel apart.
 PIXEL_X = "ROUND((layout_position.x - $left) / $side * $size, 2)"
 PIXEL_Y = "ROUND(($top - layout_position.y) / $side * $size, 2)"
@@ -39,10 +40,12 @@ class MapFrame:
 
 
 def loadFrame(connection: duckdb.DuckDBPyConnection) -> MapFrame:
-    """The smallest square around every individual, with a 2% margin."""
+    """The smallest square around 99.9% of individuals, with a 2% margin."""
     try:
-        min_x, max_x, min_y, max_y = connection.execute(
-            f"SELECT MIN(x), MAX(x), MIN(y), MAX(y) FROM ({INDIVIDUAL_POSITIONS})").fetchone()
+        min_x, max_x, min_y, max_y = connection.execute(f"""
+            SELECT quantile_cont(x, {OUTLIER_SHARE}), quantile_cont(x, {1 - OUTLIER_SHARE}),
+                   quantile_cont(y, {OUTLIER_SHARE}), quantile_cont(y, {1 - OUTLIER_SHARE})
+            FROM ({INDIVIDUAL_POSITIONS})""").fetchone()
     except duckdb.CatalogException:
         raise SystemExit("marts.layout not found. Run `make layout` first.") from None
     side = max(max_x - min_x, max_y - min_y) * 1.02
