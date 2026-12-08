@@ -1,5 +1,4 @@
-"""Stages 1–2: draw the individuals, coloured by the dense region they belong to, and cut the image into tiles."""
-import colorsys
+"""Stages 1–2: draw the individuals (brightness from density, colour from clusters) and cut the image into tiles."""
 import shutil
 
 import datashader as ds
@@ -9,42 +8,11 @@ from scipy import ndimage
 
 from common import CONFIG, console, progress, stage
 from imdb_analytics.paths import SITE_DIR
+from render_stages.clusters import GRID_CELLS, colourField
 from render_stages.frame import INDIVIDUAL_POSITIONS, MapFrame
 
 SETTINGS = CONFIG["render"]
-GRID_CELLS = 512                        # resolution of the grid the clusters and colours are computed on
-GOLDEN_RATIO_CONJUGATE = 0.618034       # hue steps of this size never repeat and keep consecutive hues apart
-LIGHTNESS_LEVELS = (0.55, 0.68, 0.8)    # cycled as well, so clusters with close hues still look different
 ROWS_PER_STRIP = 1024                   # build the image in strips to keep memory low
-
-
-def densityClusters(people_grid: np.ndarray) -> np.ndarray:
-    """Each grid cell's cluster: the density peak it reaches by always stepping to its densest neighbour.
-
-    Numbered by size: 0 = the cluster holding most people.
-    """
-    density = np.pad(ndimage.gaussian_filter(people_grid, SETTINGS["cluster_smoothing"]), 1, constant_values=-np.inf)
-    neighbourhoods = np.lib.stride_tricks.sliding_window_view(density, (3, 3)).reshape(GRID_CELLS, GRID_CELLS, 9).copy()
-    neighbourhoods[..., 4] += 1e-9                                 # on a tie, a cell prefers itself
-    step = neighbourhoods.argmax(axis=2)
-    rows, columns = np.indices((GRID_CELLS, GRID_CELLS))
-    peak = ((rows + step // 3 - 1) * GRID_CELLS + columns + step % 3 - 1).ravel()
-    while not np.array_equal(next_peak := peak[peak], peak):       # pointer jumping: climb until every cell is at a peak
-        peak = next_peak
-    _, cluster = np.unique(peak, return_inverse=True)
-    people_per_cluster = np.bincount(cluster, weights=people_grid.ravel())
-    console.print(f"   {np.count_nonzero(people_per_cluster):,} density clusters, each with its own colour")
-    return np.argsort(np.argsort(-people_per_cluster))[cluster].reshape(GRID_CELLS, GRID_CELLS)
-
-
-def colourField(people_grid: np.ndarray, cluster_grid: np.ndarray) -> np.ndarray:
-    """Grid of RGB colours: a unique colour per cluster, weighted by people and blurred so neighbours fade together."""
-    palette = np.array([colorsys.hls_to_rgb((cluster * GOLDEN_RATIO_CONJUGATE) % 1,
-                                            LIGHTNESS_LEVELS[cluster % len(LIGHTNESS_LEVELS)], 1.0)
-                        for cluster in range(cluster_grid.max() + 1)], dtype=np.float32) * 255
-    blending = SETTINGS["colour_blending"]
-    colour = ndimage.gaussian_filter(palette[cluster_grid] * people_grid[..., None], (blending, blending, 0))
-    return colour / np.maximum(ndimage.gaussian_filter(people_grid, blending), 1e-6)[..., None]
 
 
 def linearSteps(output_size: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -79,16 +47,16 @@ def colourise(counts: np.ndarray, field: np.ndarray) -> np.ndarray:
 
 def drawMap(connection, frame: MapFrame) -> np.ndarray:
     """RGB pixels of the map: brightness from how many individuals are in and around a pixel, colour from clusters."""
-    with stage("1/4 map image"), console.status("drawing individuals…"):
+    with stage("1/4 map image") as result, console.status("drawing individuals…"):
         positions = connection.execute(INDIVIDUAL_POSITIONS).df()
         column = ((positions["x"] - frame.left) / frame.side * GRID_CELLS).astype(int).clip(0, GRID_CELLS - 1)
         row = ((frame.top - positions["y"]) / frame.side * GRID_CELLS).astype(int).clip(0, GRID_CELLS - 1)
         people_grid = np.bincount((row * GRID_CELLS + column).to_numpy(), minlength=GRID_CELLS**2) \
                         .reshape(GRID_CELLS, GRID_CELLS).astype(np.float32)
-        field = colourField(people_grid, densityClusters(people_grid))
         counts = np.flipud(frame.canvas().points(positions, "x", "y", agg=ds.count()).to_numpy())  # datashader is bottom-up
+        result.detail = f"{len(positions):,} individuals, {counts.shape[1]:,} px wide"
         del positions
-        return colourise(counts, field)
+        return colourise(counts, colourField(people_grid))
 
 
 def cutTiles(map_pixels: np.ndarray) -> None:

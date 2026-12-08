@@ -19,6 +19,7 @@ imdb-build-db = "imdb_analytics.database_builder:main"
 imdb-report = "imdb_analytics.database_report:main"
 imdb-cleanup = "imdb_analytics.data_cleaner:main"
 imdb-export-parquet = "imdb_analytics.parquet_exporter:main"
+imdb-timings = "imdb_analytics.timings:main"
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]

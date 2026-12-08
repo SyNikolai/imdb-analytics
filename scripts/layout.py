@@ -8,11 +8,24 @@ Compute a 2D position for every vertex of the collaboration graph.
 
 Settings in map.toml (or the file named in MAP_CONFIG). Run with:  make layout
 """
-from common import console
+import duckdb
+import numpy as np
+import pandas as pd
+
+from common import console, stage
+from imdb_analytics.paths import DB_PATH
 from layout_stages.load import loadGraph
 from layout_stages.place import placeRemainingVertices
-from layout_stages.save import saveLayout
 from layout_stages.skeleton import layoutSkeleton
+
+
+def saveLayout(original_ids: np.ndarray, positions: np.ndarray) -> None:
+    """4/4: write the positions to marts.layout."""
+    layout_table = pd.DataFrame({"vid": original_ids.astype(np.int32),
+                                 "x": positions[:, 0].astype(np.float32), "y": positions[:, 1].astype(np.float32)})
+    with stage("4/4 save"), duckdb.connect(str(DB_PATH)) as connection:
+        connection.register("layout_table", layout_table)
+        connection.execute("CREATE OR REPLACE TABLE marts.layout AS SELECT * FROM layout_table")
 
 
 def main() -> None:

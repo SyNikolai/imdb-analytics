@@ -1,7 +1,7 @@
 # Settings for the collaboration map (make layout / make map).
 
 [layout]
-skeleton_max_vertices = 500_000     # dense core laid out with DrL; more = more real structure, DrL time grows ~linearly
+skeleton_max_vertices = 4_000_000   # dense core laid out with DrL; more = more real structure, DrL time grows ~linearly
 placement_scatter = 0.5             # random spread when placing everyone else, in edge lengths
 
 [render]

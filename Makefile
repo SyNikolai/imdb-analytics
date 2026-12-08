@@ -23,6 +23,9 @@ report:
 cleanup:
 	uv run imdb-cleanup
 
+timings:
+	uv run imdb-timings
+
 # collaboration map and site
 graph-setup:
 	uv sync --group graph
@@ -57,4 +60,4 @@ purge:
 	rm -rf data/* site/tiles_files site/tiles.dzi site/people.json site/map_info.json site/collaborations site/index.html site/findings.json
 	@echo "Purged. Run 'make all' to start again."
 
-.PHONY: all download build export test report cleanup graph-setup layout map test-map article preview publish delete purge
+.PHONY: all download build export test report cleanup timings graph-setup layout map test-map article preview publish delete purge
