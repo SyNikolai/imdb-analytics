@@ -11,9 +11,22 @@ A DuckDB warehouse of the public IMDb datasets, and a zoomable map of who has wo
 
 ## Overview and changes
 
-The first version loaded each IMDb file into its own SQLite table with pandas. It worked, but analytical queries took 13 to 18 minutes. In terms of memory size the base was around 17G and creating, and any analysis was so computationally expensive that I would need hours just to compute the connections between individuals.
+The first version loaded each IMDb file into its own SQLite table with pandas (you can check git history). It was ok as an initial attempt and testing ground of the data, but analytical queries took up to 18 minutes. In terms of memory size the base was around 17G, and any analysis was so computationally expensive that I would need hours just to compute the connections between individuals.
 
 DuckDB is a columnar engine built for exactly this kind of query, and it lives in a single file. Moving to it made a layered warehouse possible, and the graph on top of it.
+
+Currently I am working in a new branch that will replace the version you are looking at as the final version of the project. Things that I plan to change:
+
+- Retrieval only of the relevant data (smaller memory requirements)
+- Creating more efficient marts with better sql queries
+- Move into a new graph structure with emphasis in computation complexity issues
+- Using ml clustering to determine graph clusters
+- Utilise better abstraction and decomposition concepts and reduce code redundancy
+- Move to a more manageable and easier to use js site
+- Automation will include all production parts
+- Use a decorator approach for help-functions related to monitoring processess
+- Simplify the makefile automation commands so that anyone who clones the project can get the graph with the analysis and any specific custom query on the data through a single command.
+
 
 ## Project architecture
 
@@ -68,6 +81,8 @@ IMDb's own data has a few errors, such as people who died before they were born.
 a credit is an edge between a person and a title**. Linking people directly to each other would turn a title with 10 credited people into 45 edges. The two-sided (bipartite) graph keeps it at 10.
 
 Only films, TV films, series and mini-series are included. TV episodes are left out: one long-running show would otherwise connect thousands of people who never met.
+
+The graph you can view in the project's github page has a skeleton of 2+ million vertices so it offers the most detail on the available data.
 
 ## The layout
 
