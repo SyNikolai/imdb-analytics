@@ -12,7 +12,7 @@ from imdb_analytics.terminal import console, stage
 SCHEMAS = ("raw", "staging", "marts")
 SQL_DIR = Path(__file__).with_name("sql")
 TITLE_TYPES = ", ".join(f"'{title_type}'" for title_type in ("movie", "tvMovie", "tvSeries", "tvMiniSeries"))
-MARTS_ORDER = ("individual_project", "vertices")           # later marts read earlier ones
+MARTS_ORDER: tuple[str, ...] = ()            # v2 marts will be added here
 
 RAW_QUERY = """
     SELECT * FROM read_csv(?, delim = '\t', header = true, nullstr = '\\N',

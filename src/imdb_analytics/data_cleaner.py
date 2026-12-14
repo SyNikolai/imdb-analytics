@@ -1,27 +1,59 @@
-"""Delete the downloaded source files once the warehouse exists."""
+"""Remove generated files: `cleanup` deletes the downloads and the warehouse, `delete` removes one chosen target."""
+import shutil
+import sys
+from pathlib import Path
+
+from rich.prompt import Confirm
 from rich.table import Table
 
-from imdb_analytics.paths import DATA_DIR, DB_PATH
+from imdb_analytics.paths import DATA_DIR, DB_PATH, ROOT, SITE_DIR
 from imdb_analytics.terminal import console, formatSize
 
+DELETABLE_DIRS = (DATA_DIR, SITE_DIR)    # nothing outside these folders can be deleted
 
-def main() -> None:
-    if not DB_PATH.exists():
-        raise SystemExit(f"No database found at {DB_PATH}; no file was deleted. Run `make build` first.")
 
-    table = Table(title="Cleanup", title_style="bold")
-    table.add_column("file")
+def pathSize(path: Path) -> int:
+    if path.is_file():
+        return path.stat().st_size
+    return sum(child.stat().st_size for child in path.rglob("*") if child.is_file())
+
+
+def removePaths(title: str, paths: list[Path]) -> None:
+    table = Table(title=title, title_style="bold")
+    table.add_column("path")
     table.add_column("size", justify="right")
     freed_bytes = 0
-    for path in sorted(DATA_DIR.glob("*.tsv*")):
-        freed_bytes += path.stat().st_size
-        table.add_row(f"[red]deleted[/] {path.name}", formatSize(path.stat().st_size))
-        path.unlink()
+    for path in paths:
+        size = pathSize(path)
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+        freed_bytes += size
+        table.add_row(f"[red]deleted[/] {path.relative_to(ROOT)}", formatSize(size))
     table.add_section()
     table.add_row("[bold]freed", f"[bold]{formatSize(freed_bytes)}")
-    table.add_row(f"[green]kept[/] {DB_PATH.name}", formatSize(DB_PATH.stat().st_size))
     console.print(table)
 
 
-if __name__ == "__main__":
-    main()
+def cleanup() -> None:
+    """Delete the downloaded IMDb files and the warehouse built from them."""
+    database_files = (DB_PATH, DB_PATH.with_name(f"{DB_PATH.name}.wal"))
+    paths = sorted(DATA_DIR.glob("*.tsv*")) + [path for path in database_files if path.exists()]
+    if not paths:
+        raise SystemExit("Nothing to clean up: no downloads and no database.")
+    removePaths("Cleanup", paths)
+
+
+def delete() -> None:
+    """Delete one folder or file inside data/ or site/, for example `imdb-delete data/timings.log`."""
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: imdb-delete <target>   (data, site, or a folder or file inside them)")
+    target = (ROOT / sys.argv[1]).resolve()
+    if not any(target.is_relative_to(directory) for directory in DELETABLE_DIRS):
+        raise SystemExit(f"Refusing to delete {sys.argv[1]}: only data/, site/ or what is inside them can be deleted.")
+    if not target.exists():
+        raise SystemExit(f"Nothing to delete: {sys.argv[1]} does not exist.")
+    if not Confirm.ask(f"Delete [bold]{target.relative_to(ROOT)}[/] ({formatSize(pathSize(target))})?", default=False):
+        raise SystemExit("Nothing deleted.")
+    removePaths("Delete", [target])
