@@ -10,9 +10,6 @@ build:
 test:
 	uv run pytest
 
-timings:
-	uv run imdb-timings
-
 # cleaning up
 cleanup:
 	uv run imdb-cleanup
@@ -26,4 +23,4 @@ endif
 delete:
 	uv run imdb-delete $(DELETE_TARGETS)
 
-.PHONY: all download build test timings cleanup delete
+.PHONY: all download build test cleanup delete

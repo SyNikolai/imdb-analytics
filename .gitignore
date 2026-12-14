@@ -10,14 +10,5 @@ wheels/
 # Data: downloaded and generated, never committed
 data/
 
-# Generated site files: published with `make publish`, never committed
-site/tiles_files/
-site/tiles.dzi
-site/people.json
-site/map_info.json
-site/collaborations/
-site/index.html
-site/findings.json
-
 # macOS
 .DS_Store

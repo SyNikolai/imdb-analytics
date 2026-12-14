@@ -5,14 +5,15 @@ Every staging and marts table is one .sql file in imdb_analytics/sql/<layer>/, n
 from pathlib import Path
 
 import duckdb
+from rich.console import Console
 
 from imdb_analytics.paths import DATA_DIR, DB_PATH
-from imdb_analytics.terminal import console, stage
 
 SCHEMAS = ("raw", "staging", "marts")
 SQL_DIR = Path(__file__).with_name("sql")
 TITLE_TYPES = ", ".join(f"'{title_type}'" for title_type in ("movie", "tvMovie", "tvSeries", "tvMiniSeries"))
 MARTS_ORDER: tuple[str, ...] = ()            # v2 marts will be added here
+console = Console()
 
 RAW_QUERY = """
     SELECT * FROM read_csv(?, delim = '\t', header = true, nullstr = '\\N',
@@ -34,9 +35,9 @@ def tableName(path: Path) -> str:
 
 
 def createTable(connection: duckdb.DuckDBPyConnection, table: str, query: str, parameters=None) -> None:
-    with stage(table) as result:
-        connection.execute(f"CREATE OR REPLACE TABLE {table} AS {query}", parameters)
-        result.detail = f"{connection.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]:,} rows"
+    connection.execute(f"CREATE OR REPLACE TABLE {table} AS {query}", parameters)
+    row_count = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    console.print(f"[green]✓[/] {table} [dim]{row_count:,} rows[/]")
 
 
 def main() -> None:

@@ -3,13 +3,18 @@ import shutil
 import sys
 from pathlib import Path
 
+from rich.console import Console
 from rich.prompt import Confirm
 from rich.table import Table
 
 from imdb_analytics.paths import DATA_DIR, DB_PATH, ROOT, SITE_DIR
-from imdb_analytics.terminal import console, formatSize
 
 DELETABLE_DIRS = (DATA_DIR, SITE_DIR)    # nothing outside these folders can be deleted
+console = Console()
+
+
+def formatSize(byte_count: int) -> str:
+    return f"{byte_count / 1e9:,.2f} GB" if byte_count >= 1e9 else f"{byte_count / 1e6:,.1f} MB"
 
 
 def pathSize(path: Path) -> int:
@@ -46,9 +51,9 @@ def cleanup() -> None:
 
 
 def delete() -> None:
-    """Delete one folder or file inside data/ or site/, for example `imdb-delete data/timings.log`."""
+    """Delete one folder or file inside data/ or site/, for example `make delete data/imdb.duckdb`."""
     if len(sys.argv) != 2:
-        raise SystemExit("Usage: imdb-delete <target>   (data, site, or a folder or file inside them)")
+        raise SystemExit("Usage: make delete <target>   (data, site, or a folder or file inside them)")
     target = (ROOT / sys.argv[1]).resolve()
     if not any(target.is_relative_to(directory) for directory in DELETABLE_DIRS):
         raise SystemExit(f"Refusing to delete {sys.argv[1]}: only data/, site/ or what is inside them can be deleted.")
