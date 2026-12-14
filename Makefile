@@ -17,7 +17,13 @@ timings:
 cleanup:
 	uv run imdb-cleanup
 
+ifeq (delete,$(firstword $(MAKECMDGOALS)))
+  DELETE_TARGETS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+  .PHONY: $(DELETE_TARGETS)
+  $(eval $(DELETE_TARGETS):;@:)
+endif
+
 delete:
-	uv run imdb-delete $(TARGET)
+	uv run imdb-delete $(DELETE_TARGETS)
 
 .PHONY: all download build test timings cleanup delete
