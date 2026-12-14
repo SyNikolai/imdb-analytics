@@ -1,5 +1,7 @@
-"""Download every .tsv.gz file listed on the IMDb datasets page into data/."""
+"""Download the IMDb .tsv.gz files into data/, skipping files that are unchanged on the server."""
+import os
 import re
+from email.utils import parsedate_to_datetime
 
 import requests
 from rich.console import Console
@@ -15,27 +17,35 @@ from rich.progress import (
 from imdb_analytics.paths import DATA_DIR
 
 DATASETS_URL = "https://datasets.imdbws.com/"
-CHUNK_BYTES = 1024**2
 console = Console()
 
 
-def findLinks(session: requests.Session) -> list[str]:
-    """Links to the .tsv.gz files on the datasets page, without duplicates."""
-    page = session.get(DATASETS_URL, timeout=30)
-    page.raise_for_status()
-    return list(dict.fromkeys(re.findall(r'href="([^"]+\.tsv\.gz)"', page.text)))
+def serverVersion(headers) -> tuple[int, int] | None:
+    """(size, modification time) of the file on the server, or None when the headers do not say."""
+    if "Content-Length" in headers and "Last-Modified" in headers:
+        return int(headers["Content-Length"]), int(parsedate_to_datetime(headers["Last-Modified"]).timestamp())
+    return None
 
 
-def download(session: requests.Session, link: str, progress_bar: Progress) -> None:
-    """Stream one file into data/ in 1 MB chunks, with its own progress bar."""
+def download(session: requests.Session, link: str, progress_bar: Progress) -> bool:
+    """Stream one file through a .part file; return False when the local copy already matches the server."""
     destination = DATA_DIR / link.rsplit("/", 1)[-1]
-    with session.get(link, stream=True, timeout=60) as response:
+    remote_version = serverVersion(session.head(link, timeout=30, allow_redirects=True).headers)
+    if remote_version and destination.exists() and \
+            remote_version == (destination.stat().st_size, int(destination.stat().st_mtime)):
+        console.print(f"[dim]– {destination.name} unchanged[/]")
+        return False
+
+    partial_file = destination.with_name(f"{destination.name}.part")
+    with session.get(link, stream=True, timeout=60) as response, open(partial_file, "wb") as file:
         response.raise_for_status()
         task = progress_bar.add_task(destination.name, total=int(response.headers.get("Content-Length", 0)) or None)
-        with open(destination, "wb") as file:
-            for chunk in response.iter_content(chunk_size=CHUNK_BYTES):
-                file.write(chunk)
-                progress_bar.advance(task, len(chunk))
+        for chunk in response.iter_content(chunk_size=1024**2):
+            progress_bar.advance(task, file.write(chunk))
+    partial_file.replace(destination)                                # only a complete file gets the real name
+    if remote_version:
+        os.utime(destination, (remote_version[1], remote_version[1]))   # next run compares with the server's time
+    return True
 
 
 def main() -> None:
@@ -43,12 +53,14 @@ def main() -> None:
     columns = (TextColumn("[bold]{task.description}"), BarColumn(), DownloadColumn(), TransferSpeedColumn(),
                TimeRemainingColumn())
     with requests.Session() as session, Progress(*columns, console=console) as progress_bar:
-        links = findLinks(session)
+        page = session.get(DATASETS_URL, timeout=30)
+        page.raise_for_status()
+        links = list(dict.fromkeys(re.findall(r'href="([^"]+\.tsv\.gz)"', page.text)))
         if not links:
             raise SystemExit(f"No .tsv.gz links found on {DATASETS_URL}")
-        for link in links:
-            download(session, link, progress_bar)
-    console.print(f"[bold green]Downloaded {len(links)} files[/] to {DATA_DIR}")
+        downloaded_count = sum(download(session, link, progress_bar) for link in links)
+    console.print(f"[bold green]Downloaded {downloaded_count}, unchanged {len(links) - downloaded_count}[/] "
+                  f"in {DATA_DIR}")
 
 
 if __name__ == "__main__":

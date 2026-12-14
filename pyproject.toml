@@ -16,8 +16,8 @@ dependencies = [
 [project.scripts]
 imdb-download = "imdb_analytics.data_downloader:main"
 imdb-build-db = "imdb_analytics.database_builder:main"
-imdb-cleanup = "imdb_analytics.data_cleaner:cleanup"
-imdb-delete = "imdb_analytics.data_cleaner:delete"
+imdb-cleanup = "imdb_analytics.cleanup:main"
+imdb-delete = "imdb_analytics.delete:main"
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]
