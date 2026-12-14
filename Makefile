@@ -10,6 +10,10 @@ build:
 test:
 	uv run pytest
 
+rebuild: # in case i want to build again the database from the data
+	uv run imdb-delete data/imdb.duckdb
+	uv run imdb-build-db
+
 # cleaning up
 cleanup:
 	uv run imdb-cleanup
@@ -23,4 +27,4 @@ endif
 delete:
 	uv run imdb-delete $(DELETE_TARGETS)
 
-.PHONY: all download build test cleanup delete
+.PHONY: all download build test rebuild cleanup delete
